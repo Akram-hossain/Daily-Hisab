@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 import 'palette.dart';
@@ -69,6 +70,15 @@ class AppText {
   static const body = TextStyle(fontSize: 12.5);
 }
 
+/// How every bottom sheet rises and falls. It matches the page
+/// transition, so a sheet and a pushed page feel like the same gesture.
+const kSheetMotion = AnimationStyle(
+  duration: Duration(milliseconds: 380),
+  reverseDuration: Duration(milliseconds: 260),
+  curve: Curves.easeOutCubic,
+  reverseCurve: Curves.easeInCubic,
+);
+
 class AppTheme {
   static ThemeData build(Brightness brightness) {
     final p = brightness == Brightness.dark ? Palette.dark : Palette.light;
@@ -79,6 +89,15 @@ class AppTheme {
       // — every Bengali letter, and ৳ — comes from the bundled Noto. The
       // fallback is what keeps the app readable with no network.
       fontFamilyFallback: const ['NotoSansBengali'],
+      // iOS page motion everywhere, browsers included: the new page slides
+      // in from the right while the old one eases back under it. The
+      // default on the web is a fade that makes every push feel the same.
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final platform in TargetPlatform.values)
+            platform: const CupertinoPageTransitionsBuilder(),
+        },
+      ),
       scaffoldBackgroundColor: p.base,
       colorScheme: ColorScheme.fromSeed(
         seedColor: p.accent,

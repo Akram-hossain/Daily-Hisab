@@ -383,6 +383,36 @@ class Repo extends ChangeNotifier {
     return id;
   }
 
+  /// Changes an entry in place. The row keeps its id and its created_at,
+  /// so correcting a typo does not move the entry to the top of the day or
+  /// make it look newly added.
+  Future<void> updateTxn({
+    required int id,
+    required Money amount,
+    required TxnKind kind,
+    required int categoryId,
+    int? accountId,
+    required DateTime on,
+    String? note,
+  }) async {
+    final db = await _db;
+    await db.update(
+      'transactions',
+      {
+        'amount_minor': amount.minor,
+        'kind': kindToDb(kind),
+        'category_id': categoryId,
+        'account_id': accountId,
+        'occurred_on': ymd(on),
+        'note': (note == null || note.trim().isEmpty) ? null : note.trim(),
+        'updated_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    notifyListeners();
+  }
+
   /// Soft delete, so undo is a one-line update rather than a re-insert.
   Future<void> deleteTxn(int id) async {
     final db = await _db;

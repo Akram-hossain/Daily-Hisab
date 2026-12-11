@@ -6,6 +6,7 @@ import '../l10n/strings.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'add_entry_sheet.dart';
+import 'entry_actions.dart';
 import 'settings_screen.dart';
 import 'widgets/category_icon.dart';
 import 'widgets/money.dart';
@@ -404,6 +405,9 @@ class EntryRow extends StatelessWidget {
     final name = l.isBn ? view.category.nameBn : view.category.nameEn;
 
     return InkWell(
+      // A tap opens edit and delete; the long press stays for anyone who
+      // already learned it.
+      onTap: () => showEntryActions(context, view),
       onLongPress: onDelete,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
@@ -565,23 +569,48 @@ class _VillageScene extends StatelessWidget {
               ),
             ),
           ),
+          // House above, water below, boat on the water. The boat used to
+          // sit inside a floating pill, which read as a badge pasted over
+          // the drawing rather than part of it.
           Positioned(
-            bottom: 18,
-            child: Column(
-              children: [
-                Icon(Icons.home_outlined, size: 44, color: c.inkAmber),
-                const SizedBox(height: 4),
-                Container(
-                  width: 150,
-                  height: 26,
-                  decoration: BoxDecoration(
-                    color: c.tintBlue,
-                    borderRadius: BorderRadius.circular(99),
+            bottom: 16,
+            child: SizedBox(
+              width: 168,
+              height: 92,
+              child: Stack(
+                alignment: Alignment.bottomCenter,
+                children: [
+                  Positioned(
+                    top: 0,
+                    child: Icon(Icons.home_outlined,
+                        size: 44, color: c.inkAmber),
                   ),
-                  child: Icon(Icons.sailing_outlined,
-                      size: 18, color: c.inkBlue),
-                ),
-              ],
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      height: 30,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(99),
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color.lerp(c.tintBlue, Colors.white, 0.18)!,
+                            c.tintBlue.withValues(alpha: 0.7),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 17,
+                    child: Icon(Icons.sailing_outlined,
+                        size: 20, color: c.inkBlue),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

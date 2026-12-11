@@ -1,10 +1,31 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-/// Schema version 1. Every future change gets a numbered step in
+/// Schema version 2. Every future change gets a numbered step in
 /// [_migrate] and never an edit to [_v1] — the only way an installed app
 /// keeps its data.
-const int schemaVersion = 1;
+const int schemaVersion = 2;
+
+/// The categories a new install starts with: enough to record a normal day
+/// without stopping to set anything up, and all of them editable or
+/// hideable afterwards in Settings.
+const defaultExpenseCategories = [
+  ['bike_oil', 'Bike oil', 'বাইকের তেল', 'travel', 'blue'],
+  ['bike_service', 'Bike servicing', 'বাইক সার্ভিসিং', 'travel', 'lilac'],
+  ['eating_out', 'Eating out', 'বাইরে খাওয়া', 'food', 'amber'],
+  ['given_home', 'Given at home', 'বাড়িতে দেওয়া', 'family', 'jade'],
+  ['groceries', 'Bazar', 'বাজার করা', 'bazar', 'jade'],
+  ['snacks', 'Snacks and bits', 'নাস্তা ও টুকিটাকি', 'more', 'grey'],
+];
+
+const defaultIncomeCategories = [
+  ['salary', 'Salary', 'বেতন', 'wage', 'jade'],
+  ['bonus', 'Bonus', 'বোনাস', 'gift', 'amber'],
+  ['freelancing', 'Freelancing', 'ফ্রিল্যান্সিং', 'biz', 'blue'],
+  ['part_time', 'Part-time job', 'পার্ট টাইম কাজ', 'wage', 'lilac'],
+  ['overtime', 'Overtime', 'ওভারটাইম', 'wage', 'jade'],
+  ['selling', 'Selling something', 'কিছু বিক্রি', 'biz', 'amber'],
+];
 
 class Db {
   Db._();
@@ -104,49 +125,65 @@ class Db {
   }
 
   static Future<void> _migrate(Database db, int from, int to) async {
-    // for (var v = from + 1; v <= to; v++) { ... }
-    // Nothing yet: v1 is the first shipped schema.
+    if (from < 2) {
+      // The defaults changed. Only the missing ones are added: a category
+      // already there may have entries against it, or a name its owner
+      // edited, and an upgrade has no business touching either.
+      await _writeCategories(db, onlyMissing: true);
+    }
+  }
+
+  /// Writes the default categories. With [onlyMissing] it adds the ones
+  /// whose key is not in the table yet and leaves everything else alone,
+  /// which is what an upgrade needs; a fresh database simply has none of
+  /// them, so the same code seeds it.
+  static Future<void> _writeCategories(
+    Database db, {
+    bool onlyMissing = false,
+  }) async {
+    final present = <String>{};
+    var nextExpense = 0;
+    var nextIncome = 0;
+    if (onlyMissing) {
+      final rows = await db.query('categories',
+          columns: ['key', 'kind', 'sort_order']);
+      for (final r in rows) {
+        present.add(r['key'] as String);
+        final order = (r['sort_order'] as int? ?? 0) + 1;
+        if (r['kind'] == 'income') {
+          if (order > nextIncome) nextIncome = order;
+        } else {
+          if (order > nextExpense) nextExpense = order;
+        }
+      }
+    }
+
+    final batch = db.batch();
+    for (final (kind, list) in [
+      ('expense', defaultExpenseCategories),
+      ('income', defaultIncomeCategories),
+    ]) {
+      var order = kind == 'income' ? nextIncome : nextExpense;
+      for (final c in list) {
+        if (present.contains(c[0])) continue;
+        batch.insert('categories', {
+          'key': c[0],
+          'name_en': c[1],
+          'name_bn': c[2],
+          'kind': kind,
+          'icon': c[3],
+          'color': c[4],
+          'sort_order': order++,
+        });
+      }
+    }
+    await batch.commit(noResult: true);
   }
 
   static Future<void> _seed(Database db) async {
-    const expense = [
-      ['groceries', 'Bazar', 'বাজার', 'bazar', 'jade'],
-      ['eating_out', 'Eating out', 'বাইরে খাওয়া', 'food', 'amber'],
-      ['transport', 'Transport', 'যাতায়াত', 'travel', 'blue'],
-      ['bills', 'Bills', 'বিল', 'bill', 'lilac'],
-      ['other', 'Other', 'অন্যান্য', 'more', 'grey'],
-    ];
-    const income = [
-      ['salary', 'Salary', 'বেতন', 'wage', 'jade'],
-      ['business', 'Business', 'ব্যবসা', 'biz', 'jade'],
-      ['other_income', 'Other', 'অন্যান্য', 'more', 'grey'],
-    ];
+    await _writeCategories(db);
 
     final batch = db.batch();
-    var order = 0;
-    for (final c in expense) {
-      batch.insert('categories', {
-        'key': c[0],
-        'name_en': c[1],
-        'name_bn': c[2],
-        'kind': 'expense',
-        'icon': c[3],
-        'color': c[4],
-        'sort_order': order++,
-      });
-    }
-    order = 0;
-    for (final c in income) {
-      batch.insert('categories', {
-        'key': c[0],
-        'name_en': c[1],
-        'name_bn': c[2],
-        'kind': 'income',
-        'icon': c[3],
-        'color': c[4],
-        'sort_order': order++,
-      });
-    }
     for (final a in const [
       ['cash', 'Cash'],
       ['bkash', 'bKash'],

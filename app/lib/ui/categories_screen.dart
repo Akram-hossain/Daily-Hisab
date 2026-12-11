@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'widgets/category_icon.dart';
 import 'widgets/panel.dart';
+import 'widgets/pressable.dart';
 import 'widgets/shell.dart';
 
 /// The icons a user can pick from. A fixed set beats a free icon search:
@@ -202,6 +203,7 @@ Future<int?> editCategory(
 
   final result = await showModalBottomSheet<_EditResult>(
     context: context,
+    sheetAnimationStyle: kSheetMotion,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (_) => _EditSheet(
@@ -394,7 +396,7 @@ class _EditSheetState extends State<_EditSheet> {
                     itemBuilder: (context, i) {
                       final name = pickableIcons[i];
                       final selected = name == _icon;
-                      return GestureDetector(
+                      return Pressable(
                         onTap: () => setState(() => _icon = name),
                         child: Container(
                           width: 44,
@@ -425,7 +427,7 @@ class _EditSheetState extends State<_EditSheet> {
                   child: Row(
                     children: [
                       for (final key in pickableColours) ...[
-                        GestureDetector(
+                        Pressable(
                           onTap: () => setState(() => _colour = key),
                           child: Container(
                             width: 36,

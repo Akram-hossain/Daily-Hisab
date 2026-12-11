@@ -226,6 +226,7 @@ class _LimitsScreenState extends State<LimitsScreen> {
     if (!mounted) return;
     final chosen = await showModalBottomSheet<Category>(
       context: context,
+      sheetAnimationStyle: kSheetMotion,
       builder: (context) => SafeArea(
         child: ListView(
           shrinkWrap: true,

@@ -40,24 +40,14 @@ class Panel extends StatelessWidget {
     Widget surface = Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: color,
         borderRadius: BorderRadius.circular(radius),
         boxShadow: glass || dark ? null : c.panelShadow,
-        // In dark mode the edge light is painted as a gradient instead of a
-        // top-only border: BoxDecoration requires a uniform border whenever
-        // borderRadius is set, and a one-sided border asserts at runtime.
-        gradient: dark && !glass
-            ? LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: const [0, 0.012, 0.03],
-                colors: [
-                  Color.lerp(color, Colors.white, 0.07)!,
-                  color,
-                  color,
-                ],
-              )
-            : null,
+        // The gloss: a lit hairline along the top edge, then a sheen that
+        // falls away over the upper third. It is painted as a gradient
+        // rather than a one-sided border because BoxDecoration demands a
+        // uniform border whenever borderRadius is set, and a top-only one
+        // asserts at runtime.
+        gradient: glossGradient(color, dark: dark),
       ),
       child: child,
     );
@@ -74,6 +64,25 @@ class Panel extends StatelessWidget {
 
     return Padding(padding: margin, child: surface);
   }
+}
+
+/// The sheen that makes a surface read as glass rather than paint: a lit
+/// top edge, a soft fall-off beneath it, and a slight darkening at the
+/// foot, which is how a curved wet surface catches a light above it.
+LinearGradient glossGradient(Color base, {required bool dark, double lift = 1}) {
+  final top = dark ? 0.085 * lift : 0.55 * lift;
+  final sheen = dark ? 0.03 * lift : 0.22 * lift;
+  return LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    stops: const [0, 0.015, 0.34, 1],
+    colors: [
+      Color.lerp(base, Colors.white, top)!,
+      Color.lerp(base, Colors.white, sheen)!,
+      base,
+      dark ? Color.lerp(base, Colors.black, 0.05)! : base,
+    ],
+  );
 }
 
 /// Tiny uppercase label. Stays at w600 so the titles keep their weight.
@@ -142,6 +151,7 @@ class PrimaryButton extends StatelessWidget {
     this.onTap,
     this.icon,
     this.height = 50,
+    this.busy = false,
   });
 
   final String label;
@@ -149,21 +159,37 @@ class PrimaryButton extends StatelessWidget {
   final IconData? icon;
   final double height;
 
+  /// Swaps the icon for a spinner and refuses taps. The label is the
+  /// caller's to change — a button that says what it is doing reads
+  /// better than one that only spins.
+  final bool busy;
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final live = onTap != null && !busy;
     return Material(
-      color: c.fill,
+      color: live ? c.fill : c.fill.withValues(alpha: 0.55),
       borderRadius: BorderRadius.circular(99),
       child: InkWell(
-        onTap: onTap,
+        onTap: busy ? null : onTap,
         borderRadius: BorderRadius.circular(99),
         child: SizedBox(
           height: height,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (icon != null) ...[
+              if (busy) ...[
+                SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 1.8,
+                    color: c.onFill,
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ] else if (icon != null) ...[
                 Icon(icon, size: 16, color: c.onFill),
                 const SizedBox(width: 8),
               ],

@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 import '../data/models.dart';
@@ -9,22 +11,35 @@ import 'categories_screen.dart';
 import 'widgets/category_icon.dart';
 import 'widgets/money.dart';
 import 'widgets/panel.dart';
+import 'widgets/pressable.dart';
 
 /// Amount, category, save. Date and account are one tap each; the note is
 /// optional. Its own keypad, because the system keyboard would put a
 /// letters layout in front of someone entering a number.
 class AddEntrySheet extends StatefulWidget {
-  const AddEntrySheet({super.key, this.kind = TxnKind.expense});
+  const AddEntrySheet({super.key, this.kind = TxnKind.expense, this.existing});
 
   final TxnKind kind;
 
-  static Future<void> show(BuildContext context,
-      {TxnKind kind = TxnKind.expense}) {
+  /// The entry being changed, or null to write a new one. The same sheet
+  /// does both: correcting an amount should feel like typing it the first
+  /// time, not like filling in a different form.
+  final TxnView? existing;
+
+  static Future<void> show(
+    BuildContext context, {
+    TxnKind kind = TxnKind.expense,
+    TxnView? existing,
+  }) {
     return showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: kSheetMotion,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => AddEntrySheet(kind: kind),
+      builder: (_) => AddEntrySheet(
+        kind: existing?.txn.kind ?? kind,
+        existing: existing,
+      ),
     );
   }
 
@@ -34,11 +49,27 @@ class AddEntrySheet extends StatefulWidget {
 
 class _AddEntrySheetState extends State<AddEntrySheet> {
   late TxnKind _kind = widget.kind;
-  String _amount = '0';
-  DateTime _date = DateTime.now();
+  late String _amount = widget.existing == null
+      ? '0'
+      : _plain(widget.existing!.txn.amount.minor);
+  late DateTime _date = widget.existing == null
+      ? DateTime.now()
+      : DateTime.parse(widget.existing!.txn.occurredOn);
   Category? _category;
   Account? _account;
-  String? _note;
+  late String? _note = widget.existing?.txn.note;
+
+  bool get _editing => widget.existing != null;
+
+  /// Minor units back into what the keypad would have been holding, so
+  /// editing starts from the figure that is on screen.
+  static String _plain(int minor) {
+    final whole = minor ~/ 100;
+    final cents = minor % 100;
+    return cents == 0
+        ? '$whole'
+        : '$whole.${cents.toString().padLeft(2, '0')}';
+  }
 
   List<Category> _categories = const [];
   List<Account> _accounts = const [];
@@ -56,6 +87,7 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
     setState(() {
       _categories = cats;
       _accounts = accounts;
+      _category ??= widget.existing?.category;
       // Hold on to what was already picked: switching kind or adding a
       // category should not silently change the entry being written.
       final wanted = select ?? _category?.id;
@@ -64,6 +96,11 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
         if (cat.id == wanted) found = cat;
       }
       _category = found ?? (cats.isEmpty ? null : cats.first);
+      if (_account == null && _editing) {
+        for (final a in accounts) {
+          if (a.id == widget.existing!.txn.accountId) _account = a;
+        }
+      }
       _account ??= accounts.isEmpty ? null : accounts.first;
     });
   }
@@ -99,17 +136,36 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
     });
   }
 
+  /// Guards the save. A write is quick, but a double tap used to be two
+  /// entries, and on the web the first frame of a database wake-up is slow
+  /// enough for a second tap to land.
+  bool _saving = false;
+
   Future<void> _save() async {
-    if (_minor <= 0 || _category == null) return;
-    await Repo.instance.addTxn(
-      amount: Money(_minor),
-      kind: _kind,
-      categoryId: _category!.id,
-      accountId: _account?.id,
-      on: _date,
-      note: _note,
-    );
-    if (mounted) Navigator.of(context).pop();
+    if (_minor <= 0 || _category == null || _saving) return;
+    setState(() => _saving = true);
+    if (_editing) {
+      await Repo.instance.updateTxn(
+        id: widget.existing!.txn.id,
+        amount: Money(_minor),
+        kind: _kind,
+        categoryId: _category!.id,
+        accountId: _account?.id,
+        on: _date,
+        note: _note,
+      );
+    } else {
+      await Repo.instance.addTxn(
+        amount: Money(_minor),
+        kind: _kind,
+        categoryId: _category!.id,
+        accountId: _account?.id,
+        on: _date,
+        note: _note,
+      );
+    }
+    if (!mounted) return;
+    Navigator.of(context).pop();
   }
 
   Future<void> _pickDate() async {
@@ -154,9 +210,22 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
 
     return Padding(
       padding: const EdgeInsets.only(top: 54),
-      child: Container(
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+          child: Container(
         decoration: BoxDecoration(
-          color: c.base,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0, 0.004, 0.16],
+            colors: [
+              Color.lerp(c.base, Colors.white, 0.12)!,
+              c.base.withValues(alpha: 0.93),
+              c.base.withValues(alpha: 0.97),
+            ],
+          ),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
         ),
         child: SafeArea(
@@ -177,7 +246,8 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
                 padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
                 child: Row(
                   children: [
-                    Text(l.t('newEntry'), style: AppText.sheetTitle),
+                    Text(l.t(_editing ? 'editEntry' : 'newEntry'),
+                        style: AppText.sheetTitle),
                     const Spacer(),
                     _KindToggle(
                       kind: _kind,
@@ -244,7 +314,7 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
                     }
                     final cat = _categories[i];
                     final selected = cat.id == _category?.id;
-                    return GestureDetector(
+                    return Pressable(
                       onTap: () => setState(() => _category = cat),
                       child: SizedBox(
                         width: 62,
@@ -327,13 +397,18 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
                     const SizedBox(height: 10),
                     PrimaryButton(
                       height: 54,
-                      label: income ? l.t('saveIncome') : l.t('saveEntry'),
+                      label: _editing
+                          ? l.t('saveChanges')
+                          : (income ? l.t('saveIncome') : l.t('saveEntry')),
+                      busy: _saving,
                       onTap: _minor > 0 ? _save : null,
                     ),
                   ],
                 ),
               ),
             ],
+          ),
+        ),
           ),
         ),
       ),
@@ -365,7 +440,7 @@ class _KindToggle extends StatelessWidget {
 
     Widget half(TxnKind k, String label, Color on) {
       final selected = k == kind;
-      return GestureDetector(
+      return Pressable(
         onTap: () => onChange(k),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
@@ -516,7 +591,7 @@ class _NewCategoryTile extends StatelessWidget {
     final c = context.c;
     final l = context.l;
 
-    return GestureDetector(
+    return Pressable(
       onTap: () async {
         final created = await editCategory(context, kind: kind);
         await onDone(created);

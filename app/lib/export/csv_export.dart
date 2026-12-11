@@ -1,11 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../data/models.dart';
 import '../data/repo.dart';
 import '../l10n/strings.dart';
+import 'file_out.dart';
 
 String _escape(String? value) {
   final v = value ?? '';
@@ -49,20 +49,9 @@ Future<void> exportCsv(
     ].join(','));
   }
 
-  final name = 'daily-hisab-${ymd(from)}-to-${ymd(to)}.csv';
-  await SharePlus.instance.share(
-    ShareParams(
-      files: [
-        XFile.fromData(
-          utf8.encode(rows.toString()),
-          mimeType: 'text/csv',
-          name: name,
-        ),
-      ],
-      // XFile's own name is ignored on most platforms; this is what the
-      // share sheet actually shows and saves.
-      fileNameOverrides: [name],
-      subject: name,
-    ),
+  await saveFile(
+    bytes: utf8.encode(rows.toString()),
+    name: 'daily-hisab-${ymd(from)}-to-${ymd(to)}.csv',
+    mimeType: 'text/csv',
   );
 }

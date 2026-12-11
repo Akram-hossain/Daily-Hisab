@@ -9,6 +9,7 @@ import '../theme/palette.dart';
 import 'widgets/charts.dart';
 import 'widgets/money.dart';
 import 'widgets/panel.dart';
+import 'widgets/pressable.dart';
 import 'widgets/shell.dart';
 
 enum Period { week, month, year }
@@ -299,7 +300,7 @@ class _Segmented extends StatelessWidget {
         children: [
           for (final p in Period.values)
             Expanded(
-              child: GestureDetector(
+              child: Pressable(
                 onTap: () => onChange(p),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),

@@ -8,6 +8,7 @@ import '../theme/palette.dart';
 import 'home_screen.dart' show EntryRow;
 import 'widgets/money.dart';
 import 'widgets/panel.dart';
+import 'widgets/pressable.dart';
 import 'widgets/shell.dart';
 
 class LedgerScreen extends StatefulWidget {
@@ -252,7 +253,7 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return GestureDetector(
+    return Pressable(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),

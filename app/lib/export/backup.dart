@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../data/db.dart';
 import '../data/repo.dart';
+import 'file_out.dart';
 
 const _tables = ['categories', 'accounts', 'transactions', 'budgets', 'settings'];
 
@@ -40,18 +40,10 @@ Future<({String name, String json})> buildBackup() async {
 
 Future<void> shareBackup() async {
   final backup = await buildBackup();
-  await SharePlus.instance.share(
-    ShareParams(
-      files: [
-        XFile.fromData(
-          utf8.encode(backup.json),
-          mimeType: 'application/json',
-          name: backup.name,
-        ),
-      ],
-      fileNameOverrides: [backup.name],
-      subject: backup.name,
-    ),
+  await saveFile(
+    bytes: utf8.encode(backup.json),
+    name: backup.name,
+    mimeType: 'application/json',
   );
 }
 

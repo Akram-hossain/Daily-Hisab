@@ -32,6 +32,14 @@ const Map<String, List<String>> _s = {
   'worksOffline': ['Works without internet', 'ইন্টারনেট ছাড়াই চলে'],
 
   'newEntry': ['New entry', 'নতুন হিসাব'],
+  'editEntry': ['Edit entry', 'হিসাব বদলান'],
+  'editAction': ['Edit', 'বদলান'],
+  'deleteAction': ['Delete', 'মুছুন'],
+  'saveChanges': ['Save changes', 'বদল রাখুন'],
+  'deleteQuestion': [
+    'Delete this entry?',
+    'এই হিসাব মুছে ফেলবেন?',
+  ],
   'expense': ['Expense', 'খরচ'],
   'income': ['Income', 'আয়'],
   'amount': ['Amount', 'কত টাকা'],
@@ -83,6 +91,23 @@ const Map<String, List<String>> _s = {
   'save': ['Save', 'সেভ করুন'],
 
   'exportBackup': ['Export & backup', 'এক্সপোর্ট ও ব্যাকআপ'],
+  'exportPdfRow': ['Export as PDF', 'PDF এক্সপোর্ট করুন'],
+  'exportPdfSub': [
+    'A statement you can read, print or send',
+    'পড়া, প্রিন্ট বা পাঠানোর মতো হিসাবের কাগজ',
+  ],
+  'statement': ['Statement', 'হিসাবের কাগজ'],
+  'entriesHeading': ['Entries', 'হিসাব'],
+  'colDate': ['Date', 'তারিখ'],
+  'colCategory': ['Category', 'খাত'],
+  'colAccount': ['Account', 'মাধ্যম'],
+  'colAmount': ['Amount', 'টাকা'],
+  'madeOn': ['Made on', 'তৈরি'],
+  'keptOnDevice': [
+    'Kept on this device. Nothing was sent anywhere.',
+    'সব কিছু এই যন্ত্রেই আছে। কোথাও পাঠানো হয়নি।',
+  ],
+  'preparing': ['Preparing…', 'তৈরি হচ্ছে…'],
   'exportCsvRow': ['Export as CSV', 'CSV এক্সপোর্ট করুন'],
   'exportCsvSub': [
     'Share sheet — Drive, WhatsApp, email',
@@ -107,6 +132,8 @@ const Map<String, List<String>> _s = {
   'lightMode': ['Light', 'আলো'],
   'darkMode': ['Dark', 'অন্ধকার'],
   'systemMode': ['System', 'ফোন অনুযায়ী'],
+  'madeBy': ['Made with', 'ভালোবেসে বানিয়েছেন'],
+  'madeByName': ['by Akram Hossain', 'আকরাম হোসেন'],
   'fullyOffline': [
     'Fully offline · nothing leaves this phone',
     'সম্পূর্ণ অফলাইন · কিছুই ফোনের বাইরে যায় না'

@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
 import '../data/repo.dart';
 import '../export/backup.dart';
 import '../export/csv_export.dart';
+import '../export/pdf_export.dart';
 import '../l10n/strings.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'categories_screen.dart';
 import 'widgets/category_icon.dart';
 import 'widgets/panel.dart';
+import 'widgets/pressable.dart';
 import 'widgets/shell.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -20,6 +23,24 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  /// Which slow job is running, if any. Building a statement or reading a
+  /// backup takes long enough on a full year to look like nothing
+  /// happened, so the row that started it says so and the others wait.
+  String? _busy;
+
+  /// Runs [job] with [key] marked busy, and will not start a second one.
+  /// Every one of these ends in a share sheet or a dialog, and two at once
+  /// means two sheets fighting over the screen.
+  Future<void> _run(String key, Future<void> Function() job) async {
+    if (_busy != null) return;
+    setState(() => _busy = key);
+    try {
+      await job();
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
   Future<(int, DateTime?, int)> _load() async {
     final count = await Repo.instance.totalEntryCount();
     final last = await lastBackupAt();
@@ -102,13 +123,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           const SizedBox(height: 14),
                           PrimaryButton(
                             height: 46,
-                            label: l.t('backupNow'),
+                            label: _busy == 'backup'
+                                ? l.t('preparing')
+                                : l.t('backupNow'),
                             icon: Icons.ios_share,
-                            onTap: () async {
-                              await shareBackup();
-                              await markBackedUp();
-                              if (context.mounted) setState(() {});
-                            },
+                            busy: _busy == 'backup',
+                            onTap: _busy != null
+                                ? null
+                                : () => _run('backup', () async {
+                                      await shareBackup();
+                                      await markBackedUp();
+                                    }),
                           ),
                         ],
                       ),
@@ -124,31 +149,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           _Row(
                             first: true,
                             icon: 'bill',
+                            title: l.t('exportPdfRow'),
+                            subtitle: l.t('exportPdfSub'),
+                            busy: _busy == 'pdf',
+                            onTap: () => _run('pdf', () async {
+                              final start = startOfMonth(DateTime.now(),
+                                  Repo.instance.monthStartDay);
+                              if (!mounted) return;
+                              await exportPdf(context,
+                                  from: start, to: endOfMonthWindow(start));
+                            }),
+                          ),
+                          _Row(
+                            icon: 'bill',
                             title: l.t('exportCsvRow'),
                             subtitle: l.t('exportCsvSub'),
-                            onTap: () {
-                              final now = DateTime.now();
-                              final start = startOfMonth(
-                                  now, Repo.instance.monthStartDay);
-                              exportCsv(context,
+                            busy: _busy == 'csv',
+                            onTap: () => _run('csv', () async {
+                              final start = startOfMonth(DateTime.now(),
+                                  Repo.instance.monthStartDay);
+                              if (!mounted) return;
+                              await exportCsv(context,
                                   from: start, to: endOfMonthWindow(start));
-                            },
+                            }),
                           ),
                           _Row(
                             icon: 'bazar',
                             title: l.t('backupRow'),
                             subtitle: l.t('backupSub'),
-                            onTap: () async {
+                            busy: _busy == 'backup',
+                            onTap: () => _run('backup', () async {
                               await shareBackup();
                               await markBackedUp();
-                              if (context.mounted) setState(() {});
-                            },
+                            }),
                           ),
                           _Row(
                             icon: 'travel',
                             title: l.t('restoreRow'),
                             subtitle: l.t('restoreSub'),
-                            onTap: _restore,
+                            busy: _busy == 'restore',
+                            onTap: () => _run('restore', _restore),
                           ),
                         ],
                       ),
@@ -211,6 +251,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 14),
+                    const _MadeBy(),
                   ],
                 );
               },
@@ -224,6 +266,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _pickStartDay(int current) async {
     final chosen = await showModalBottomSheet<int>(
       context: context,
+      sheetAnimationStyle: kSheetMotion,
       builder: (context) => SafeArea(
         child: SizedBox(
           height: 260,
@@ -291,6 +334,7 @@ class _Row extends StatelessWidget {
     required this.subtitle,
     this.onTap,
     this.first = false,
+    this.busy = false,
   });
 
   final String icon;
@@ -299,11 +343,16 @@ class _Row extends StatelessWidget {
   final VoidCallback? onTap;
   final bool first;
 
+  /// While a share sheet or a restore is being prepared the row shows a
+  /// spinner and stops answering, so a second tap cannot start the work
+  /// twice.
+  final bool busy;
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     return InkWell(
-      onTap: onTap,
+      onTap: busy ? null : onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
@@ -326,7 +375,17 @@ class _Row extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, size: 18, color: c.text5),
+            if (busy)
+              SizedBox(
+                width: 15,
+                height: 15,
+                child: CircularProgressIndicator(
+                  strokeWidth: 1.8,
+                  color: c.accent,
+                ),
+              )
+            else
+              Icon(Icons.chevron_right, size: 18, color: c.text5),
           ],
         ),
       ),
@@ -387,7 +446,7 @@ class _ToggleRow extends StatelessWidget {
 
     Widget half(String label, bool isRight) {
       final selected = isRight == rightSelected;
-      return GestureDetector(
+      return Pressable(
         onTap: () => onSelect(isRight),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
@@ -468,7 +527,7 @@ class _ThemeRow extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 for (final mode in ThemeMode.values)
-                  GestureDetector(
+                  Pressable(
                     onTap: () => settings.setThemeMode(mode),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -497,6 +556,48 @@ class _ThemeRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The line at the foot of settings. Tapping it opens the author's GitHub
+/// in the browser — the one place in the app that leaves the device, and
+/// only ever when someone asks it to.
+class _MadeBy extends StatelessWidget {
+  const _MadeBy();
+
+  static final _profile = Uri.parse('https://github.com/Akram-hossain');
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final l = context.l;
+    return Center(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(99),
+        onTap: () => launchUrl(_profile, mode: LaunchMode.externalApplication),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                l.t('madeBy'),
+                style: AppText.rowSub.copyWith(color: c.text4),
+              ),
+              const Text(' ❤️ ', style: TextStyle(fontSize: 11)),
+              Text(
+                l.t('madeByName'),
+                style: AppText.rowSub.copyWith(
+                  color: c.text3,
+                  decoration: TextDecoration.underline,
+                  decorationColor: c.text5,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
