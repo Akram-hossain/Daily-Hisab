@@ -1,10 +1,10 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-/// Schema version 3. Every future change gets a numbered step in
+/// Schema version 4. Every future change gets a numbered step in
 /// [_migrate] and never an edit to [_v1] — the only way an installed app
 /// keeps its data.
-const int schemaVersion = 3;
+const int schemaVersion = 4;
 
 /// The categories a new install starts with: enough to record a normal day
 /// without stopping to set anything up, and all of them editable or
@@ -126,6 +126,18 @@ class Db {
   }
 
   static Future<void> _migrate(Database db, int from, int to) async {
+    if (from < 4) {
+      // The categories that used to be defaults and no longer are. They
+      // are hidden rather than deleted: an entry may still point at one,
+      // and a hidden category keeps showing on the entries it already has
+      // while staying out of the picker. Unhiding is one tap in Settings.
+      await db.update(
+        'categories',
+        {'is_archived': 1},
+        where: "key IN ('transport', 'bills', 'other', 'business', "
+            "'other_income')",
+      );
+    }
     if (from < 3) {
       // Debts and the info book. Both are additions, so an upgrade only
       // creates the tables and leaves every existing row where it is.

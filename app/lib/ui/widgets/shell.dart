@@ -97,12 +97,18 @@ class AppTabBar extends StatelessWidget {
     super.key,
     required this.index,
     required this.onSelect,
-    required this.onAdd,
   });
 
   final int index;
   final ValueChanged<int> onSelect;
-  final VoidCallback onAdd;
+
+  /// Tab height, and the whole bar's height including its padding and the
+  /// home-indicator inset. The add button floats above the bar rather than
+  /// sitting in it, so it has to know where the bar's top edge is.
+  static const double tabHeight = 46;
+
+  static double heightOf(BuildContext context) =>
+      tabHeight + 11 + 13 + MediaQuery.paddingOf(context).bottom * 0.5 + 1;
 
   @override
   Widget build(BuildContext context) {
@@ -112,103 +118,55 @@ class AppTabBar extends StatelessWidget {
       (Icons.home_outlined, Icons.home, l.t('today')),
       (Icons.receipt_long_outlined, Icons.receipt_long, l.t('ledger')),
       (Icons.handshake_outlined, Icons.handshake, l.t('debts')),
-      null,
       (Icons.bar_chart_outlined, Icons.bar_chart, l.t('insight')),
       (Icons.adjust_outlined, Icons.adjust, l.t('limits')),
     ];
 
-    // The add button is drawn rising out of the bar. It used to do that
-    // with a Transform inside the bar, which moved the paint but not the
-    // box that collects taps: the top third of the circle hung outside the
-    // bar and simply ignored a finger. Here the bar is inset by that much
-    // instead and the button is a sibling, so the whole circle is inside
-    // something that can be tapped.
-    return Stack(
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: _addOverhang),
-          child: ClipRect(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: Container(
-                decoration: BoxDecoration(
-                  // Glass, then gloss: the blur behind it softens whatever
-                  // scrolls under, and this is the light lying on top.
-                  gradient: glossGradient(
-                    c.bar.withValues(alpha: 0.72),
-                    dark: Theme.of(context).brightness == Brightness.dark,
-                    lift: 1.6,
-                  ),
-                  border: Border(
-                    top: BorderSide(
-                      color: Color.lerp(c.hair, Colors.white, 0.25)!,
+    // Every tab gets the same width. The add button used to take a slot in
+    // the middle of the row, which worked while there were four tabs and
+    // left three on one side and two on the other once there were five.
+    // It floats above the bar now, so the row is only ever tabs.
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+        child: Container(
+          decoration: BoxDecoration(
+            // Glass, then gloss: the blur behind it softens whatever
+            // scrolls under, and this is the light lying on top.
+            gradient: glossGradient(
+              c.bar.withValues(alpha: 0.72),
+              dark: Theme.of(context).brightness == Brightness.dark,
+              lift: 1.6,
+            ),
+            border: Border(
+              top: BorderSide(color: Color.lerp(c.hair, Colors.white, 0.25)!),
+            ),
+          ),
+          padding: EdgeInsets.fromLTRB(
+            8,
+            11,
+            8,
+            13 + MediaQuery.paddingOf(context).bottom * 0.5,
+          ),
+          child: SizedBox(
+            height: tabHeight,
+            child: Row(
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  Expanded(
+                    child: _Tab(
+                      item: items[i],
+                      selected: i == index,
+                      onTap: () => onSelect(i),
                     ),
                   ),
-                ),
-                padding: EdgeInsets.fromLTRB(
-                  8,
-                  11,
-                  8,
-                  13 + MediaQuery.paddingOf(context).bottom * 0.5,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (var i = 0; i < items.length; i++)
-                      Expanded(
-                        child: items[i] == null
-                            // Holds the slot open; the button is above.
-                            ? const SizedBox(height: _addSize)
-                            : _Tab(
-                                item: items[i]!,
-                                selected: _tabIndex(i) == index,
-                                onTap: () => onSelect(_tabIndex(i)),
-                              ),
-                      ),
-                  ],
-                ),
-              ),
+              ],
             ),
           ),
         ),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          height: _addSize,
-          child: Center(
-            // The glow sits outside the clip, since ClipOval would cut a
-            // shadow drawn inside it.
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: c.fill.withValues(alpha: 0.33),
-                    blurRadius: 18,
-                    spreadRadius: 1,
-                  ),
-                ],
-              ),
-              child: _AddButton(onTap: onAdd),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
-
-  /// How far the add button rises above the bar, and how wide it is.
-  static const double _addOverhang = 19;
-  static const double _addSize = 56;
-
-  /// The raised add button sits in the middle of five slots but is not a
-  /// tab, so slots 3 and 4 map to tabs 2 and 3.
-  /// The bar has one slot that holds no tab — the gap the add button
-  /// rises through — so every slot past it names a tab one lower.
-  static const _gapSlot = 3;
-
-  int _tabIndex(int slot) => slot > _gapSlot ? slot - 1 : slot;
 }
 
 class _Tab extends StatelessWidget {
@@ -250,16 +208,20 @@ class _Tab extends StatelessWidget {
   }
 }
 
-class _AddButton extends StatefulWidget {
-  const _AddButton({required this.onTap});
+/// The raised add button. It is placed by the shell, over the page and
+/// above the bar, because anything drawn outside its parent's box is
+/// painted but never tapped — the bug that made the top of this circle
+/// dead for a while.
+class AddButton extends StatefulWidget {
+  const AddButton({super.key, required this.onTap});
 
   final VoidCallback onTap;
 
   @override
-  State<_AddButton> createState() => _AddButtonState();
+  State<AddButton> createState() => _AddButtonState();
 }
 
-class _AddButtonState extends State<_AddButton> {
+class _AddButtonState extends State<AddButton> {
   bool _hover = false;
   bool _down = false;
 

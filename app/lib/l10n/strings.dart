@@ -171,10 +171,13 @@ const Map<String, List<String>> _s = {
     'শেয়ার শিট — ড্রাইভ, হোয়াটসঅ্যাপ, ইমেইল'
   ],
   'backupRow': ['Back up everything', 'সবকিছুর ব্যাকআপ'],
-  'backupSub': ['A single .hisab file you can keep anywhere', 'একটি .hisab ফাইল, যেখানে খুশি রাখুন'],
+  'backupSub': [
+    'A .hisab file saved to this phone — nothing is uploaded',
+    'একটি .hisab ফাইল এই ফোনেই সেভ হবে — কোথাও যাবে না'
+  ],
   'restoreRow': ['Restore from a file', 'ফাইল থেকে ফিরিয়ে আনুন'],
   'restoreSub': ['Replaces everything on this phone', 'এই ফোনের সব তথ্য বদলে যাবে'],
-  'backupNow': ['Back up now', 'এখনই ব্যাকআপ'],
+  'backupNow': ['Save to this phone', 'এই ফোনে সেভ করুন'],
   'lastBackup': ['Last backup', 'শেষ ব্যাকআপ'],
   'neverBackedUp': ['Never backed up', 'কখনো ব্যাকআপ হয়নি'],
   'entriesOnPhone': ['live only on this phone', 'হিসাব শুধু এই ফোনেই আছে'],

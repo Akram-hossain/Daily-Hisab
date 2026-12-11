@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'app_state.dart';
 import 'l10n/strings.dart';
 import 'theme/app_theme.dart';
+import 'theme/palette.dart';
 import 'ui/add_entry_sheet.dart';
 import 'ui/debt_screen.dart';
 import 'ui/home_screen.dart';
@@ -59,29 +60,56 @@ class _RootShellState extends State<RootShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: VillageScaffold(
-        child: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Expanded(
-                child: IndexedStack(
-                  index: _index,
-                  children: const [
-                    HomeScreen(),
-                    LedgerScreen(),
-                    DebtScreen(),
-                    InsightScreen(),
-                    LimitsScreen(),
-                  ],
+        child: Stack(
+          children: [
+            SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: IndexedStack(
+                      index: _index,
+                      children: const [
+                        HomeScreen(),
+                        LedgerScreen(),
+                        DebtScreen(),
+                        InsightScreen(),
+                        LimitsScreen(),
+                      ],
+                    ),
+                  ),
+                  AppTabBar(
+                    index: _index,
+                    onSelect: (i) => setState(() => _index = i),
+                  ),
+                ],
+              ),
+            ),
+            // Above the bar rather than inside it, and inside this Stack
+            // so the whole circle is in a box that collects taps.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: AppTabBar.heightOf(context) + 14,
+              child: Center(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: context.c.fill.withValues(alpha: 0.33),
+                        blurRadius: 20,
+                        spreadRadius: 1,
+                      ),
+                    ],
+                  ),
+                  child: AddButton(
+                    onTap: () => AddEntrySheet.show(context),
+                  ),
                 ),
               ),
-              AppTabBar(
-                index: _index,
-                onSelect: (i) => setState(() => _index = i),
-                onAdd: () => AddEntrySheet.show(context),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

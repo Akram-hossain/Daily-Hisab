@@ -11,7 +11,6 @@ import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'categories_screen.dart';
 import 'info_screen.dart';
-import 'widgets/category_icon.dart';
 import 'widgets/panel.dart';
 import 'widgets/pressable.dart';
 import 'widgets/shell.dart';
@@ -88,10 +87,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         children: [
                           Row(
                             children: [
-                              CategoryBadge(
-                                icon: last == null ? 'bill' : 'bazar',
-                                colorKey: 'amber',
-                                size: 40,
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: c.amber.withValues(alpha: 0.16),
+                                ),
+                                child: Icon(
+                                  last == null
+                                      ? Icons.shield_outlined
+                                      : Icons.verified_outlined,
+                                  size: 19,
+                                  color: c.amber,
+                                ),
                               ),
                               const SizedBox(width: 14),
                               Expanded(

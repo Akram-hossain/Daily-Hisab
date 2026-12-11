@@ -536,6 +536,13 @@ class _Empty extends StatelessWidget {
 class _VillageScene extends StatelessWidget {
   const _VillageScene();
 
+  /// The whole drawing lives inside one circle. The water used to be a
+  /// pill laid across it, which stuck out past the curve on both sides
+  /// and read as a bar rather than a river; it is clipped to the circle
+  /// now, so the scene has an edge and the boat is inside it.
+  static const double _size = 176;
+  static const double _water = 54;
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -544,74 +551,68 @@ class _VillageScene extends StatelessWidget {
       height: 150,
       child: Stack(
         alignment: Alignment.center,
+        clipBehavior: Clip.none,
         children: [
-          Container(
-            width: 172,
-            height: 172,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [c.tintAmber, c.panel],
-              ),
-            ),
-          ),
-          Positioned(
-            top: 10,
-            right: 46,
-            child: Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: c.villageSun.withValues(alpha: 0.55),
-              ),
-            ),
-          ),
-          // House above, water below, boat on the water. The boat used to
-          // sit inside a floating pill, which read as a badge pasted over
-          // the drawing rather than part of it.
-          Positioned(
-            bottom: 16,
+          ClipOval(
             child: SizedBox(
-              width: 168,
-              height: 92,
+              width: _size,
+              height: _size,
               child: Stack(
-                alignment: Alignment.bottomCenter,
                 children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [c.tintAmber, c.panel],
+                      ),
+                    ),
+                    child: const SizedBox.expand(),
+                  ),
                   Positioned(
-                    top: 0,
-                    child: Icon(Icons.home_outlined,
-                        size: 44, color: c.inkAmber),
+                    top: 18,
+                    right: 30,
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: c.villageSun.withValues(alpha: 0.55),
+                      ),
+                    ),
                   ),
                   Positioned(
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    child: Container(
-                      height: 30,
+                    height: _water,
+                    child: DecoratedBox(
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(99),
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            Color.lerp(c.tintBlue, Colors.white, 0.18)!,
-                            c.tintBlue.withValues(alpha: 0.7),
+                            Color.lerp(c.tintBlue, Colors.white, 0.16)!,
+                            c.tintBlue.withValues(alpha: 0.72),
                           ],
                         ),
                       ),
+                      child: const SizedBox.expand(),
                     ),
-                  ),
-                  Positioned(
-                    bottom: 17,
-                    child: Icon(Icons.sailing_outlined,
-                        size: 20, color: c.inkBlue),
                   ),
                 ],
               ),
             ),
+          ),
+          // House above the waterline, boat on it. Both sit in the outer
+          // stack so the clip never trims them.
+          Positioned(
+            bottom: 150 / 2 + _size / 2 - _size + _water + 8,
+            child: Icon(Icons.home_outlined, size: 44, color: c.inkAmber),
+          ),
+          Positioned(
+            bottom: 150 / 2 + _size / 2 - _size + _water - 12,
+            child: Icon(Icons.sailing_outlined, size: 21, color: c.inkBlue),
           ),
         ],
       ),
