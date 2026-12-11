@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Hisab — screen preview</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+  /* ============ LIGHT (default) ============ */
+  :root{
+    --page:#E9EBEF; --side:#FFFFFF; --sideEdge:inset -1px 0 0 #E3E5E9;
+    --base:#F2F3F7; --panel:#FFFFFF; --sunken:#F6F7F9; --sunken2:#EFF1F4; --bar:#FFFFFF;
+    --behind:#D7DAE1; --bezel:#C7CBD3; --bezelEdge:inset 0 1px 0 rgba(255,255,255,.7);
+    --txt:#0F1115; --txtBright:#2C333C; --txt2:#5E6672; --txt3:#8A919C; --txt4:#8A919C; --txt5:#A8AEB8;
+    --accent:#8A6A2A; --fill:#14171C; --onFill:#FFFFFF;
+    --jade:#0A6A50; --amber:#8A5A05; --coral:#A8261C;
+    --hair:#EDEFF3; --faint:#E8EAEE; --grab:#D4D8E0;
+    --edge:0 1px 2px rgba(15,17,21,.05), 0 8px 20px rgba(15,17,21,.04);
+    --edgeSm:0 1px 2px rgba(15,17,21,.05);
+    --barEdge:inset 0 1px 0 #E8EAEE;
+    --barOn:#14171C; --barPast:#C3C9D2; --barOff:#EDEFF3; --ringTrack:#EDEFF3;
+    --t-amber:#FCE8CC; --t-jade:#D4EFE3; --t-blue:#D9E6FD; --t-lilac:#E8DEFC; --t-grey:#E9ECF2;
+    --i-amber:#8A5A05; --i-jade:#0A6A50; --i-blue:#1F4FD8; --i-lilac:#5B2BA0; --i-grey:#5E6672;
+    --shadowPhone:0 30px 70px rgba(15,17,21,.22);
+    --glass:rgba(255,255,255,.72);
+    --vInk:#7A5F2A; --vWater:#0A6A50; --vSun:#E8A93C; --vSplash:.95;
+  }
+  /* ============ DARK ============ */
+  body.dark{
+    --page:#050607; --side:#0B0C0E; --sideEdge:inset -1px 0 0 rgba(255,255,255,.06);
+    --base:#0A0B0D; --panel:#14161A; --sunken:#101215; --sunken2:#121418; --bar:#0F1114;
+    --behind:#000000; --bezel:#16181C; --bezelEdge:inset 0 1px 0 rgba(217,190,126,.22);
+    --txt:#F4F5F6; --txtBright:#C9CFD6; --txt2:#9AA0A9; --txt3:#868D96; --txt4:#6E747D; --txt5:#5A6069;
+    --accent:#D9BE7E; --fill:#D9BE7E; --onFill:#14161A;
+    --jade:#4FD8A6; --amber:#E8B45C; --coral:#F2766B;
+    --hair:rgba(255,255,255,.06); --faint:rgba(255,255,255,.09); --grab:rgba(255,255,255,.16);
+    --edge:inset 0 1px 0 rgba(255,255,255,.06);
+    --edgeSm:inset 0 1px 0 rgba(255,255,255,.04);
+    --barEdge:inset 0 1px 0 rgba(255,255,255,.07);
+    --barOn:#D9BE7E; --barPast:rgba(255,255,255,.22); --barOff:rgba(255,255,255,.06); --ringTrack:rgba(255,255,255,.07);
+    --t-amber:rgba(232,180,92,.12); --t-jade:rgba(79,216,166,.12); --t-blue:rgba(127,168,255,.12);
+    --t-lilac:rgba(195,155,255,.12); --t-grey:rgba(255,255,255,.07);
+    --i-amber:#E8B45C; --i-jade:#4FD8A6; --i-blue:#7FA8FF; --i-lilac:#C39BFF; --i-grey:#9AA0A9;
+    --shadowPhone:0 40px 90px rgba(0,0,0,.7);
+    --glass:rgba(20,22,26,.70);
+    --vInk:#D9BE7E; --vWater:#4FD8A6; --vSun:#D9BE7E; --vSplash:.52;
+  }
+
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--txt);font-family:Inter,'Noto Sans Bengali',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{display:flex;min-height:100vh}
+
+  /* ---------- sidebar ---------- */
+  aside{width:268px;flex:0 0 268px;background:var(--side);box-shadow:var(--sideEdge);padding:26px 0 30px;position:sticky;top:0;height:100vh;overflow-y:auto}
+  .brand{padding:0 24px 22px}
+  .brand b{display:block;font-size:16px;font-weight:600;letter-spacing:.01em}
+  .brand span{display:block;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--txt4);font-weight:600;margin-top:6px}
+  .sect{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--txt5);font-weight:600;padding:0 24px 10px}
+  nav{display:flex;flex-direction:column;gap:2px;padding:0 12px}
+  nav button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:0;background:transparent;color:var(--txt2);
+    font:inherit;font-size:13.5px;padding:11px 12px;border-radius:12px;cursor:pointer}
+  nav button:hover{background:var(--sunken2);color:var(--txt)}
+  nav button.on{background:var(--sunken2);color:var(--txt);font-weight:500}
+  nav button.on .dot{background:var(--accent)}
+  .dot{width:5px;height:5px;border-radius:99px;background:var(--txt5);flex:0 0 5px}
+  nav button i{margin-left:auto;font-style:normal;font-size:10px;color:var(--txt5);font-family:'Space Grotesk',Inter,sans-serif}
+  .notes{margin:26px 24px 0;padding-top:22px;border-top:1px solid var(--faint)}
+  .sw{display:flex;align-items:center;gap:9px;padding:4px 0;font-size:11px;color:var(--txt2)}
+  .sw span{width:12px;height:12px;border-radius:4px;flex:0 0 12px;box-shadow:inset 0 0 0 1px rgba(127,127,127,.25)}
+  .notes p{font-size:11px;line-height:1.65;color:var(--txt4);margin:14px 0 0}
+  .themer{margin:0 24px 14px;display:flex;background:var(--sunken2);border-radius:99px;padding:3px}
+  .themer button{flex:1;border:0;background:transparent;font:inherit;font-size:11px;font-weight:500;color:var(--txt3);
+    padding:8px 0;border-radius:99px;cursor:pointer}
+  .themer button.on{background:var(--panel);color:var(--txt);font-weight:600;box-shadow:var(--edgeSm)}
+
+  /* ---------- stage ---------- */
+  main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;padding:34px 32px 48px}
+  .head{text-align:center;max-width:580px}
+  .head h1{font-size:23px;font-weight:600;letter-spacing:-.025em;margin:0}
+  .head p{font-size:13px;line-height:1.65;color:var(--txt3);margin:10px 0 0}
+  .phone{margin-top:26px;width:414px;padding:12px;border-radius:54px;background:var(--bezel);
+    box-shadow:var(--bezelEdge), var(--shadowPhone)}
+  .screen{width:390px;height:844px;border-radius:42px;overflow:hidden;background:var(--base);
+    display:flex;flex-direction:column;position:relative;isolation:isolate}
+  .foot{margin-top:22px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--txt5);font-weight:600}
+
+  /* ---------- phone UI kit ---------- */
+  .sh{padding:28px 22px 0;display:flex;align-items:flex-end;justify-content:space-between}
+  .sh + .p, .sh + .seg, .sh + .search{margin-top:28px}
+  .cap{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--txt3);font-weight:600}
+  .cap.g{color:var(--accent);letter-spacing:.18em;font-size:9.5px}
+  .cap.s{font-size:9.5px;letter-spacing:.16em}
+  h2.title{font-size:33px;font-weight:700;letter-spacing:-.035em;line-height:1.1;margin:6px 0 0}
+  .circ{width:42px;height:42px;border-radius:99px;background:var(--panel);box-shadow:var(--edgeSm);
+    display:flex;align-items:center;justify-content:center;color:var(--txtBright);flex:0 0 42px;border:0}
+  .p{margin:18px 18px 0;padding:22px;border-radius:28px;background:var(--panel);box-shadow:var(--edge)}
+  .p.sm{border-radius:22px;padding:16px;background:var(--sunken);box-shadow:var(--edgeSm)}
+  .num{font-family:'Space Grotesk','Noto Sans Bengali',Inter,sans-serif;font-variant-numeric:tabular-nums}
+  .money{display:flex;align-items:baseline;gap:8px;margin-top:12px}
+  .money .cur{font-size:21px;font-weight:500;color:var(--txt4)}
+  .money .val{font-size:48px;font-weight:700;letter-spacing:-.05em;line-height:1}
+  .sub{font-size:12px;color:var(--txt2);margin-top:8px}
+  .hr{height:1px;background:var(--faint);margin:20px 0 18px}
+  .track{height:3px;border-radius:99px;background:var(--faint);overflow:hidden;margin-top:14px}
+  .track>span{display:block;height:100%;border-radius:99px;background:var(--accent)}
+  .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:20px}
+  .trio .k{font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--txt4);font-weight:600}
+  .trio .v{font-size:14px;font-weight:500;margin-top:7px}
+  .strip{margin:14px 18px 0;padding:16px 0;border-radius:22px;background:var(--panel);box-shadow:var(--edge);display:flex}
+  .strip>div{flex:1;text-align:center}
+  .strip .vr{flex:0 0 1px;background:var(--hair)}
+  .strip .k{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--txt3);font-weight:600}
+  .strip .v{font-size:17px;font-weight:500;margin-top:8px}
+  .lbl{display:flex;align-items:baseline;justify-content:space-between;margin:20px 22px 10px}
+  .lbl a{font-size:11.5px;color:var(--accent);text-decoration:none;font-weight:600}
+  .rows{margin:0 22px}
+  .row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--hair)}
+  .rows>.row:first-child{border-top:0}
+  .ico{width:38px;height:38px;border-radius:99px;display:flex;align-items:center;justify-content:center;flex:0 0 38px}
+  .row .nm{flex:1;min-width:0}
+  .row .nm b{display:block;font-size:14px;font-weight:500;letter-spacing:-.005em}
+  .row .nm span{display:block;font-size:10.5px;color:var(--txt3);margin-top:3px}
+  .row .amt{font-size:15px;font-weight:500}
+  .chev{flex:0 0 15px;color:var(--txt5)}
+  .tabbar{margin-top:auto;background:var(--bar);box-shadow:var(--barEdge);
+    padding:11px 8px 13px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end}
+  .tab{display:flex;flex-direction:column;align-items:center;gap:6px;padding:2px 0;color:var(--txt4);text-decoration:none}
+  .tab.on{color:var(--accent)}
+  .tab span{font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+  .fab{justify-self:center;margin-top:-30px;width:56px;height:56px;border-radius:99px;background:var(--fill);
+    color:var(--onFill);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px rgba(20,23,28,.26)}
+  .pill{font-size:10.5px;font-weight:600;padding:7px 12px;border-radius:99px;letter-spacing:.04em}
+  .seg{margin:18px 18px 0;background:var(--sunken2);border-radius:99px;padding:3px;box-shadow:var(--edgeSm);
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .seg b{height:34px;display:flex;align-items:center;justify-content:center;border-radius:99px;
+    font-size:11.5px;font-weight:500;letter-spacing:.04em;color:var(--txt3)}
+  .seg b.on{background:var(--fill);color:var(--onFill);font-weight:600}
+  .btn{height:50px;border-radius:99px;display:flex;align-items:center;justify-content:center;gap:8px;
+    font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
+  .btn.gold{background:var(--fill);color:var(--onFill)}
+  .btn.ghost{box-shadow:inset 0 0 0 1px var(--faint);color:var(--txt);font-weight:500}
+  .sw2{width:46px;height:28px;border-radius:99px;padding:3px;display:flex;flex:0 0 46px}
+  .sw2 i{width:22px;height:22px;border-radius:99px;display:block}
+  .sw2.on{background:var(--fill);justify-content:flex-end}
+  .sw2.on i{background:var(--panel)}
+  .sw2.off{box-shadow:inset 0 0 0 1px var(--faint);justify-content:flex-start}
+  .sw2.off i{background:var(--txt5)}
+  .bars{display:flex;align-items:flex-end;gap:3px;height:104px;margin-top:14px}
+  .bars>i{flex:1;min-width:0;border-radius:99px;display:block}
+  .axis{display:flex;justify-content:space-between;margin-top:10px;font-size:9px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--txt5);font-weight:600}
+  .lg{display:flex;align-items:center;gap:9px;padding:4px 0;font-size:11px;color:var(--txt2)}
+  .lg em{width:6px;height:6px;border-radius:99px;flex:0 0 6px}
+  .lg b{margin-left:auto;font-size:11px;font-weight:500;color:var(--txt)}
+  .keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .keys b{height:52px;display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:500;
+    font-family:'Space Grotesk',Inter,sans-serif}
+  .grab{width:36px;height:4px;border-radius:99px;background:var(--grab);margin:10px auto 0}
+  .catrow{display:flex;gap:9px;padding:0 18px}
+  .catrow>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .catrow .cc{width:44px;height:44px;border-radius:99px;display:flex;align-items:center;justify-content:center;
+    background:var(--sunken2);color:var(--txt4)}
+  .catrow .cl{font-size:9px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--txt4)}
+  .catrow .on .cc{background:var(--panel);box-shadow:inset 0 0 0 1px var(--accent)}
+  .catrow .on .cl{color:var(--txt)}
+  .chips{display:flex;gap:8px;margin:14px 18px 0}
+  .chips b{font-size:11px;font-weight:500;letter-spacing:.03em;padding:9px 15px;border-radius:99px;
+    color:var(--txt2);box-shadow:inset 0 0 0 1px var(--faint)}
+  .chips b.on{background:var(--fill);color:var(--onFill);box-shadow:none}
+  .search{margin:18px 18px 0;height:44px;border-radius:99px;background:var(--sunken2);
+    display:flex;align-items:center;gap:10px;padding:0 18px;font-size:13px;color:var(--txt5)}
+  .mini{font-size:10px;color:var(--txt2);margin-top:9px;letter-spacing:.02em}
+  .lim{padding:14px 0;border-top:1px solid var(--hair)}
+  .lim .t{display:flex;align-items:center;gap:10px}
+  .lim .t b{flex:1;min-width:0;font-size:13.5px;font-weight:500}
+  .lim .t span{font-size:11.5px;font-weight:500;color:var(--txt2)}
+  .lim .n{font-size:10px;margin-top:9px;letter-spacing:.02em}
+  .offl{display:flex;align-items:center;justify-content:center;gap:7px;margin:16px 24px 0;color:var(--txt5);
+    font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+
+  body.bn .row{padding:10px 0}
+  body.bn .bars{height:94px}
+  body.bn .p.sm{padding:14px}
+  body.bn .btn{height:46px}
+  body.bn .seg b{height:31px}
+  body.bn .tabbar{padding-top:9px;padding-bottom:11px}
+  body.bn .lim{padding:12px 0}
+  .splash{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:var(--vSplash)}
+  .glass{background:var(--glass);-webkit-backdrop-filter:blur(10px) saturate(1.1);backdrop-filter:blur(10px) saturate(1.1)}
+  .scene{display:block;margin:0 auto}
+
+  @media (max-width:980px){
+    .wrap{flex-direction:column}
+    aside{width:auto;flex:none;height:auto;position:static;box-shadow:inset 0 -1px 0 var(--faint)}
+    nav{flex-direction:row;flex-wrap:wrap}
+    nav button{width:auto}
+    .notes{display:none}
+    main{padding:24px 16px 40px}
+    .phone{transform:scale(.86);transform-origin:top center;margin-top:16px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <aside>
+    <div class="brand"><b>Daily Hisab</b><span>Offline expense manager</span></div>
+    <div class="themer">
+      <button id="bLight" class="on">Light</button>
+      <button id="bDark">Dark</button>
+    </div>
+    <div class="themer">
+      <button id="bEn" class="on">English</button>
+      <button id="bBn">বাংলা</button>
+    </div>
+    <div class="sect">Screens</div>
+    <nav id="nav"></nav>
+    <div class="notes">
+      <div class="sect" style="padding-left:0">Palette</div>
+      <div class="sw"><span style="background:var(--base)"></span>Ground</div>
+      <div class="sw"><span style="background:var(--panel)"></span>Surface</div>
+      <div class="sw"><span style="background:var(--fill)"></span>Primary action</div>
+      <div class="sw"><span style="background:var(--jade)"></span>Safe</div>
+      <div class="sw"><span style="background:var(--amber)"></span>Close to limit</div>
+      <div class="sw"><span style="background:var(--coral)"></span>Over limit</div>
+      <p>Inter for the interface, Space Grotesk with tabular numerals for money. Colour only ever means a budget state — never decoration.</p>
+    </div>
+  </aside>
+
+  <main>
+    <div class="head">
+      <h1 id="t"></h1>
+      <p id="b"></p>
+    </div>
+    <div class="phone"><div class="screen" id="screen"></div></div>
+    <div class="foot">390 × 844 pt · visual preview</div>
+  </main>
+
+</div>
+
+<script>
+/* ---------- icons ---------- */
+const P = {
+  food:'M5 9h14M6 9l1 11h10l1-11M9 9V6a3 3 0 016 0v3',
+  bazar:'M6 8h12l-1 12H7L6 8zM9 8V6a3 3 0 016 0v2',
+  travel:'M4 16v-4l2-5h12l2 5v4M4 16h16M7 16v2M17 16v2M7.5 12h9',
+  bill:'M13 3L5 14h6l-1 7 8-11h-6z',
+  wage:'M12 5v14M8.5 8.5h5a2.5 2.5 0 010 5h-3a2.5 2.5 0 000 5h5',
+  biz:'M5 20V9l7-4 7 4v11M9 13h2M13 13h2M9 17h6',
+  gift:'M4 10h16v4H4zM6 14v6h12v-6M12 10v10M12 10S9.6 4.6 7.6 6.2 12 10 12 10zM12 10s2.4-5.4 4.4-3.8S12 10 12 10z',
+  rent:'M4 10.4L12 4l8 6.4V20H4zM10 20v-6h4v6',
+  clock:'M12 8.2v4.2l2.5 1.5',
+  more:'M6 12h.01M12 12h.01M18 12h.01',
+  gear:'M12 3.4v2M12 18.6v2M5.2 7.9l1.7 1M17.1 15.1l1.7 1M5.2 16.1l1.7-1M17.1 8.9l1.7-1',
+  home:'M4 10.4L12 4l8 6.4V20H4z',
+  list:'M4 7h16M4 12h16M4 17h10',
+  chart:'M5 19V11M12 19V5M19 19v-6',
+  plus:'M12 5.5v13M5.5 12h13',
+  chev:'M10 6l6 6-6 6',
+  search:'M20 20l-4.2-4.2',
+  filter:'M4 7h16M7 12h10M10 17h4',
+  pencil:'M4 20h4L19 9l-4-4L4 16z',
+  up:'M12 19.5V8M8 12l4-4 4 4M5 20.5h14',
+  down:'M12 4v11M8 11l4 4 4-4M5 19.5h14',
+  doc:'M6 3h8l4 4v14H6zM9 12h6M9 16h6',
+  cloud:'M6 17.5a4 4 0 01.6-7.9 5.5 5.5 0 0110.6-1.1A3.9 3.9 0 0118 17.5z',
+  lock:'M8.5 11V8a3.5 3.5 0 017 0v3',
+  note:'M5 7h14M5 12h14M5 17h9',
+  cal:'M4 10h16M9 3.5v3M15 3.5v3',
+  card:'M3 10.5h18',
+  del:'M9.5 6H19a2 2 0 012 2v8a2 2 0 01-2 2H9.5L3.5 12zM13 10l4 4M17 10l-4 4'
+};
+const ic = (n, s = 17, w = 1.6, extra = '') =>
+  `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}"
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${extra}<path d="${P[n]}"></path></svg>`;
+
+const row = (o) => `
+  <div class="row">
+    <span class="ico" style="background:var(--t-${o.c});color:var(--i-${o.c})">${ic(o.i)}</span>
+    <span class="nm"><b>${o.n}</b><span>${o.m}</span></span>
+    <span class="amt num"${o.green ? ' style="color:var(--jade)"' : ''}>${o.a}</span>
+  </div>`;
+
+const tabbar = (active) => {
+  const t = [['home','Today','home'],['list','Ledger','ledger'],null,['chart','Insight','insight'],['target','Limits','limits']];
+  const cell = (x) => {
+    if (!x) return `<a class="fab" aria-label="Add an entry">${ic('plus',24,2.2)}</a>`;
+    const on = x[2] === active;
+    let glyph;
+    if (x[0] === 'target') {
+      glyph = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${on?2:1.7}" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="3.1"${on?' fill="currentColor"':''}></circle></svg>`;
+    } else if (on && x[0] === 'home') {
+      glyph = `<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${P.home}"></path></svg>`;
+    } else if (on && x[0] === 'chart') {
+      glyph = `<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="11" width="2.6" height="9" rx="1.3"></rect><rect x="10.7" y="5" width="2.6" height="15" rx="1.3"></rect><rect x="17.4" y="13" width="2.6" height="7" rx="1.3"></rect></svg>`;
+    } else {
+      glyph = ic(x[0], 21, on ? 2.3 : 1.7);
+    }
+    return `<a class="tab${on ? ' on' : ''}">${glyph}<span>${x[1]}</span></a>`;
+  };
+  return `<div class="tabbar">${t.map(cell).join('')}</div>`;
+};
+
+const ring = () => {
+  const seg = [[32,'--i-amber'],[24,'--i-jade'],[16,'--i-blue'],[14,'--i-lilac'],[14,'--i-grey']];
+  const C = 2 * Math.PI * 43;
+  let off = 0;
+  const circles = seg.map(([pct, col]) => {
+    const len = C * pct / 100;
+    const c = `<circle cx="56" cy="56" r="43" fill="none" stroke="var(${col})" stroke-width="11"
+      stroke-dasharray="${len.toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}"
+      transform="rotate(-90 56 56)"></circle>`;
+    off += len;
+    return c;
+  }).join('');
+  return `<svg width="112" height="112" viewBox="0 0 112 112" role="img"
+    aria-label="Eating out 32%, groceries 24%, transport 16%, bills 14%, other 14%">
+    <circle cx="56" cy="56" r="43" fill="none" stroke-width="11" style="stroke:var(--ringTrack)"></circle>
+    ${circles}</svg>`;
+};
+
+const DAYS = [38,54,22,61,88,46,30,72,41,58,34,66,49,25,80,44,62,36,52,29,70,48,33,57,42,64,27,51,39,60,45];
+
+/* ---------- village watermark (গ্রামীণ) ---------- */
+const village = () => `
+<svg class="splash" viewBox="0 0 390 844" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <radialGradient id="vSunG" cx="78%" cy="5%" r="52%">
+      <stop offset="0" stop-opacity=".48" style="stop-color:var(--vSun)"/>
+      <stop offset="1" stop-opacity="0" style="stop-color:var(--vSun)"/>
+    </radialGradient>
+    <radialGradient id="vFieldG" cx="10%" cy="98%" r="60%">
+      <stop offset="0" stop-opacity=".28" style="stop-color:var(--vWater)"/>
+      <stop offset="1" stop-opacity="0" style="stop-color:var(--vWater)"/>
+    </radialGradient>
+    <linearGradient id="vRiverG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-opacity=".20" style="stop-color:var(--vWater)"/>
+      <stop offset="1" stop-opacity="0" style="stop-color:var(--vWater)"/>
+    </linearGradient>
+  </defs>
+  <rect width="390" height="844" fill="url(#vSunG)"/>
+  <rect width="390" height="844" fill="url(#vFieldG)"/>
+  <circle cx="296" cy="32" r="14" opacity=".34" style="fill:var(--vSun)"/>
+  <rect x="0" y="92" width="390" height="70" fill="url(#vRiverG)"/>
+  <g fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity=".34" style="stroke:var(--vInk)">
+    <path d="M128 92h262"/>
+    <path d="M226 92c-1-13-3-27-5-39"/>
+    <path d="M221 52c-7-6-16-7-23-3M221 52c8-6 17-5 24-1M221 52c-5-8-5-15-3-21M221 52c6-6 14-9 20-7"/>
+    <path d="M346 92c2-11 4-22 7-32"/>
+    <path d="M353 59c-6-6-15-8-21-4M353 59c7-5 16-4 21 1M353 59c-3-8-3-16 1-21"/>
+    <path d="M270 86l23-23 23 23"/>
+    <path d="M276 86v6M310 86v6M276 92h34"/>
+    <path d="M289 92v-6h7v6"/>
+    <path d="M96 122q16 8 32 0"/>
+    <path d="M112 122v-16M112 109l12 10h-12"/>
+    <path d="M168 30q5-5 10 0M182 22q4-4 8 0"/>
+  </g>
+  <g stroke-width="1.1" stroke-linecap="round" opacity=".26" style="stroke:var(--vWater)">
+    <path d="M44 140h26M228 132h32M312 150h32M158 160h22M268 170h30"/>
+  </g>
+</svg>`;
+
+/* ---------- village illustration, full strength ---------- */
+const scene = () => `
+<svg class="scene" width="280" height="186" viewBox="0 0 280 186" role="img" aria-label="A Bangladeshi village by the river">
+  <defs>
+    <linearGradient id="skG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--t-amber)"/><stop offset="1" style="stop-color:var(--panel)"/>
+    </linearGradient>
+    <linearGradient id="rvG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--t-blue)"/><stop offset="1" style="stop-color:var(--t-jade)"/>
+    </linearGradient>
+  </defs>
+  <circle cx="140" cy="92" r="86" fill="url(#skG)"/>
+  <circle cx="196" cy="54" r="19" opacity=".55" style="fill:var(--vSun)"/>
+  <path d="M54 120h172v8a86 86 0 01-172 0z" fill="url(#rvG)"/>
+  <path d="M60 118q34-9 62 0t58 0 46 2v2H56z" style="fill:var(--t-jade)"/>
+  <g fill="none" stroke-width="2" stroke-linecap="round" opacity=".5" style="stroke:var(--i-jade)">
+    <path d="M70 112v-9M80 114v-11M90 112v-9M212 113v-9M222 115v-11"/>
+  </g>
+  <path d="M112 118V92h40v26z" style="fill:var(--t-grey)"/>
+  <path d="M106 92l26-21 26 21z" opacity=".75" style="fill:var(--i-amber)"/>
+  <path d="M126 118v-14h12v14z" opacity=".4" style="fill:var(--i-amber)"/>
+  <g fill="none" stroke-width="2.4" stroke-linecap="round" style="stroke:var(--i-jade)">
+    <path d="M86 118q-3-23-8-40"/>
+    <path d="M78 76q-11-9-24-5M78 76q12-8 25-2M78 76q-6-12-3-22M78 76q9-10 21-8"/>
+    <path d="M176 118q3-19 9-34"/>
+    <path d="M185 82q10-8 22-4M185 82q-10-8-21-4M185 82q-3-11 1-19"/>
+  </g>
+  <g fill="none" stroke-width="2" stroke-linecap="round" style="stroke:var(--i-blue)">
+    <path d="M118 148q22 12 44 0" stroke-width="2.4"/>
+    <path d="M140 148v-24M140 127l18 17h-18" style="fill:var(--t-blue)"/>
+  </g>
+  <g stroke-width="1.6" stroke-linecap="round" opacity=".45" style="stroke:var(--i-blue)">
+    <path d="M70 160h30M186 164h28M104 170h44"/>
+  </g>
+  <g fill="none" stroke-width="1.6" stroke-linecap="round" opacity=".7" style="stroke:var(--txt3)">
+    <path d="M54 40q6-6 12 0M70 30q5-5 10 0"/>
+  </g>
+</svg>`;
+
+/* ---------- screens ---------- */
+const SCREENS = [
+  {
+    id:'home', nav:'Today', meta:'01',
+    title:'Today',
+    blurb:'One number owns the screen, with what came in, what went out and what you kept directly beneath it. The target reads as an amount you can act on — ৳756 a day — not a percentage.',
+    html:`
+      <div class="sh">
+        <div><div class="cap">Thursday, 11 December</div><h2 class="title">Today</h2></div>
+        <button class="circ">${ic('gear',19,1.6,'<circle cx="12" cy="12" r="3"></circle>')}</button>
+      </div>
+      <div class="p glass">
+        <div class="cap g">Spent today</div>
+        <div class="money num"><span class="cur">৳</span><span class="val">1,240</span></div>
+        <div class="sub">Four entries · ৳420 below yesterday</div>
+        <div class="hr"></div>
+        <div style="display:flex;align-items:baseline;justify-content:space-between">
+          <span class="cap s">December</span>
+          <span class="num" style="font-size:12px;color:var(--txt2)">24,860 <span style="color:var(--txt5)">/</span> 40,000</span>
+        </div>
+        <div class="track"><span style="width:62%"></span></div>
+        <div style="font-size:12px;color:var(--jade);margin-top:15px;font-weight:600">৳756 a day keeps you on target</div>
+        <div style="height:1px;background:var(--hair);margin:18px 0 16px"></div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="flex:1">
+            <div class="cap s" style="font-size:8.5px">Money in</div>
+            <div class="num" style="font-size:16px;font-weight:600;color:var(--jade);margin-top:7px">+৳52,000</div>
+          </div>
+          <div style="width:1px;height:30px;background:var(--hair)"></div>
+          <div style="flex:1">
+            <div class="cap s" style="font-size:8.5px">Money out</div>
+            <div class="num" style="font-size:16px;font-weight:600;margin-top:7px">−৳24,860</div>
+          </div>
+          <div style="width:1px;height:30px;background:var(--hair)"></div>
+          <div style="flex:1">
+            <div class="cap s" style="font-size:8.5px">Kept</div>
+            <div class="num" style="font-size:16px;font-weight:600;color:var(--accent);margin-top:7px">৳27,140</div>
+          </div>
+        </div>
+      </div>
+      <div class="strip glass">
+        <div><div class="k">Week</div><div class="v num" style="color:var(--i-blue)">৳6,310</div></div><div class="vr"></div>
+        <div><div class="k">Per day</div><div class="v num" style="color:var(--i-lilac)">৳901</div></div><div class="vr"></div>
+        <div><div class="k">Remaining</div><div class="v num" style="color:var(--jade)">৳15,140</div></div>
+      </div>
+      <div class="lbl"><span class="cap s">Today's entries</span><a>View all</a></div>
+      <div class="rows">
+        ${row({n:'Lunch',m:'Eating out · Cash',a:'৳320',c:'amber',i:'food'})}
+        ${row({n:'Weekly bazar',m:'Groceries · bKash',a:'৳640',c:'jade',i:'bazar'})}
+        ${row({n:'CNG fare',m:'Transport · Cash',a:'৳180',c:'blue',i:'travel'})}
+      </div>
+      ${tabbar('home')}`
+  },
+  {
+    id:'add', nav:'New entry', meta:'02',
+    title:'New entry',
+    blurb:'A sheet over the app with its own keypad: amount, category, save. Date and payment method are single taps, and the note is optional.',
+    html:`
+      <div style="background:var(--behind);display:flex;flex-direction:column;height:100%">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 22px">
+          <span style="font-size:12.5px;color:var(--txt2);font-weight:500">Cancel</span>
+          <span class="cap" style="font-size:10px">11 Dec 2026</span>
+        </div>
+        <div style="background:var(--base);border-radius:34px 34px 0 0;flex:1;display:flex;flex-direction:column">
+          <div class="grab"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 22px 0">
+            <span style="font-size:21px;font-weight:700;letter-spacing:-.03em">New entry</span>
+            <div style="background:var(--sunken2);border-radius:99px;padding:3px;display:flex">
+              <b style="background:var(--fill);color:var(--onFill);font-size:11px;font-weight:600;padding:7px 14px;border-radius:99px">Expense</b>
+              <b style="color:var(--txt3);font-size:11px;font-weight:500;padding:7px 14px">Income</b>
+            </div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">
+            <div class="cap g">Amount</div>
+            <div style="display:flex;align-items:baseline;gap:7px" class="num">
+              <span style="font-size:26px;color:var(--txt4)">৳</span>
+              <span style="font-size:58px;font-weight:700;letter-spacing:-.055em;line-height:1">320</span>
+              <span style="width:2px;height:42px;background:var(--accent);border-radius:2px"></span>
+            </div>
+          </div>
+          <div class="catrow">
+            <div class="on"><span class="cc" style="color:var(--i-amber)">${ic('food',19)}</span><span class="cl">Food</span></div>
+            <div><span class="cc">${ic('bazar',19)}</span><span class="cl">Bazar</span></div>
+            <div><span class="cc">${ic('travel',19)}</span><span class="cl">Travel</span></div>
+            <div><span class="cc">${ic('bill',19)}</span><span class="cl">Bills</span></div>
+            <div><span class="cc">${ic('more',19)}</span><span class="cl">More</span></div>
+          </div>
+          <div style="display:flex;gap:9px;padding:18px 18px 0">
+            <b style="flex:1;height:44px;border-radius:99px;background:var(--panel);box-shadow:var(--edgeSm);display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:500;color:var(--txtBright)">${ic('cal',15,1.7,'<rect x="4" y="5" width="16" height="16" rx="4"></rect>')} Today</b>
+            <b style="flex:1;height:44px;border-radius:99px;background:var(--panel);box-shadow:var(--edgeSm);display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:500;color:var(--txtBright)">${ic('card',15,1.7,'<rect x="3" y="6" width="18" height="12" rx="4"></rect>')} Cash</b>
+            <b style="width:44px;height:44px;border-radius:99px;background:var(--panel);box-shadow:var(--edgeSm);display:flex;align-items:center;justify-content:center;color:var(--txt3)">${ic('note',16,1.7)}</b>
+          </div>
+          <div style="padding:14px 12px 16px">
+            <div class="keys">
+              ${['1','2','3','4','5','6','7','8','9','.','0'].map(k=>`<b>${k}</b>`).join('')}
+              <b style="color:var(--txt3)">${ic('del',23,1.6)}</b>
+            </div>
+            <div class="btn gold" style="margin-top:10px;height:54px">Save entry</div>
+          </div>
+        </div>
+      </div>`
+  },
+  {
+    id:'incomeadd', nav:'Income entry', meta:'03',
+    title:'Income entry',
+    blurb:'The same sheet with the toggle flipped. Green instead of bronze, income categories, and the account the money landed in — so salary, business takings and rent all have a home.',
+    html:`
+      <div style="background:var(--behind);display:flex;flex-direction:column;height:100%">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 22px">
+          <span style="font-size:12.5px;color:var(--txt2);font-weight:500">Cancel</span>
+          <span class="cap" style="font-size:10px">9 Dec 2026</span>
+        </div>
+        <div style="background:var(--base);border-radius:34px 34px 0 0;flex:1;display:flex;flex-direction:column">
+          <div class="grab"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 22px 0">
+            <span style="font-size:21px;font-weight:700;letter-spacing:-.03em">New entry</span>
+            <div style="background:var(--sunken2);border-radius:99px;padding:3px;display:flex">
+              <b style="color:var(--txt3);font-size:11px;font-weight:500;padding:7px 14px">Expense</b>
+              <b style="background:var(--i-jade);color:#FFFFFF;font-size:11px;font-weight:600;padding:7px 14px;border-radius:99px">Income</b>
+            </div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px">
+            <div class="cap s" style="color:var(--jade)">Amount received</div>
+            <div style="display:flex;align-items:baseline;gap:7px;color:var(--jade)" class="num">
+              <span style="font-size:26px;opacity:.6">+৳</span>
+              <span style="font-size:58px;font-weight:700;letter-spacing:-.055em;line-height:1">52,000</span>
+              <span style="width:2px;height:42px;background:var(--jade);border-radius:2px"></span>
+            </div>
+          </div>
+          <div class="catrow">
+            <div class="on"><span class="cc" style="color:var(--i-jade)">${ic('wage',19)}</span><span class="cl">Salary</span></div>
+            <div><span class="cc">${ic('biz',19)}</span><span class="cl">Business</span></div>
+            <div><span class="cc">${ic('rent',19)}</span><span class="cl">Rent</span></div>
+            <div><span class="cc">${ic('gift',19)}</span><span class="cl">Gift</span></div>
+            <div><span class="cc">${ic('more',19)}</span><span class="cl">More</span></div>
+          </div>
+          <div style="display:flex;gap:9px;padding:18px 18px 0">
+            <b style="flex:1;height:44px;border-radius:99px;background:var(--panel);box-shadow:var(--edgeSm);display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:500;color:var(--txtBright)">${ic('cal',15,1.7,'<rect x="4" y="5" width="16" height="16" rx="4"></rect>')} 9 Dec</b>
+            <b style="flex:1;height:44px;border-radius:99px;background:var(--panel);box-shadow:var(--edgeSm);display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:500;color:var(--txtBright)">${ic('card',15,1.7,'<rect x="3" y="6" width="18" height="12" rx="4"></rect>')} Bank</b>
+            <b style="width:44px;height:44px;border-radius:99px;background:var(--panel);box-shadow:var(--edgeSm);display:flex;align-items:center;justify-content:center;color:var(--txt3)">${ic('note',16,1.7)}</b>
+          </div>
+          <div style="padding:14px 12px 16px">
+            <div class="keys">
+              ${['1','2','3','4','5','6','7','8','9','.','0'].map(k=>`<b>${k}</b>`).join('')}
+              <b style="color:var(--txt3)">${ic('del',23,1.6)}</b>
+            </div>
+            <div class="btn gold" style="margin-top:10px;height:54px">Save income</div>
+          </div>
+        </div>
+      </div>`
+  },
+  {
+    id:'ledger', nav:'Ledger', meta:'03',
+    title:'Ledger',
+    blurb:'Entries grouped by day on hairline rules instead of boxes, each day carrying its own subtotal. Income is the only thing allowed to show in green.',
+    html:`
+      <div class="sh">
+        <div><div class="cap">December · 38 entries</div><h2 class="title">Ledger</h2></div>
+        <button class="circ">${ic('filter',18,1.7)}</button>
+      </div>
+      <div class="search">${ic('search',17,1.8,'<circle cx="11" cy="11" r="7"></circle>')} Search entries</div>
+      <div class="chips"><b class="on">All</b><b>Expense</b><b>Income</b><b>Cash</b></div>
+      <div style="display:flex;gap:10px;margin:14px 18px 0">
+        <div class="p sm" style="flex:1;margin:0;padding:13px 15px">
+          <div class="cap s" style="font-size:8.5px">In this month</div>
+          <div class="num" style="font-size:15px;font-weight:600;color:var(--jade);margin-top:6px">+৳52,000</div>
+        </div>
+        <div class="p sm" style="flex:1;margin:0;padding:13px 15px">
+          <div class="cap s" style="font-size:8.5px">Out this month</div>
+          <div class="num" style="font-size:15px;font-weight:600;margin-top:6px">−৳24,860</div>
+        </div>
+      </div>
+      <div style="flex:1;min-height:0;overflow:hidden;padding:0 22px">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;padding:14px 0 9px">
+          <span class="cap s">Today, 11 Dec</span><span class="num" style="font-size:11px;color:var(--txt4)">৳1,240</span>
+        </div>
+        ${row({n:'Lunch',m:'Eating out · Cash',a:'৳320',c:'amber',i:'food'})}
+        ${row({n:'Weekly bazar',m:'Groceries · bKash',a:'৳640',c:'jade',i:'bazar'})}
+        ${row({n:'CNG fare',m:'Transport · Cash',a:'৳180',c:'blue',i:'travel'})}
+        <div style="display:flex;align-items:baseline;justify-content:space-between;padding:14px 0 9px">
+          <span class="cap s">Yesterday, 10 Dec</span><span class="num" style="font-size:11px;color:var(--txt4)">৳1,660</span>
+        </div>
+        ${row({n:'Electricity bill',m:'Bills · Bank',a:'৳1,180',c:'lilac',i:'bill'})}
+        ${row({n:'Tea and snacks',m:'Eating out · Cash',a:'৳160',c:'amber',i:'food'})}
+        ${row({n:'Bus pass',m:'Transport · Cash',a:'৳320',c:'blue',i:'travel'})}
+        <div style="display:flex;align-items:baseline;justify-content:space-between;padding:14px 0 9px">
+          <span class="cap s">Tuesday, 9 Dec</span><span class="num" style="font-size:11px;color:var(--txt4)">+৳52,000</span>
+        </div>
+        ${row({n:'Salary',m:'Income · Bank',a:'+৳52,000',c:'jade',i:'wage',green:1})}
+      </div>
+      ${tabbar('ledger')}`
+  },
+  {
+    id:'insight', nav:'Insight', meta:'04',
+    title:'Insight',
+    blurb:'Week, month and year in one control. A thin category ring, a month of daily bars with today picked out, and export from whatever period you are viewing.',
+    html:`
+      <div class="sh">
+        <div><div class="cap">December 2026</div><h2 class="title">Insight</h2></div>
+        <span class="pill" style="color:var(--jade);box-shadow:inset 0 0 0 1px var(--t-jade);background:var(--t-jade);margin-bottom:4px">8% LOWER</span>
+      </div>
+      <div class="seg"><b>Week</b><b class="on">Month</b><b>Year</b></div>
+      <div class="p">
+        <div class="cap g">Where it went</div>
+        <div style="display:flex;align-items:center;gap:18px;margin-top:16px">
+          <div style="position:relative;width:112px;height:112px;flex:0 0 112px">
+            ${ring()}
+            <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+              <div class="num" style="font-size:16px;font-weight:500">24,860</div>
+              <div style="font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:var(--txt4);font-weight:600;margin-top:3px">Taka</div>
+            </div>
+          </div>
+          <div style="flex:1;min-width:0">
+            <div class="lg"><em style="background:var(--i-amber)"></em>Eating out<b class="num">32%</b></div>
+            <div class="lg"><em style="background:var(--i-jade)"></em>Groceries<b class="num">24%</b></div>
+            <div class="lg"><em style="background:var(--i-blue)"></em>Transport<b class="num">16%</b></div>
+            <div class="lg"><em style="background:var(--i-lilac)"></em>Bills<b class="num">14%</b></div>
+            <div class="lg"><em style="background:var(--i-grey)"></em>Other<b class="num">14%</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="p" style="margin-top:14px">
+        <div style="display:flex;align-items:baseline;justify-content:space-between">
+          <span class="cap g">Day by day</span><span style="font-size:10.5px;color:var(--txt3)">avg ৳901</span>
+        </div>
+        <div class="bars">${DAYS.map((v,i)=>`<i style="height:${v}%;background:${i===10?'var(--barOn)':i>10?'var(--barOff)':`hsl(${192+i*3.4} 58% 60%)`}"></i>`).join('')}</div>
+        <div class="axis"><span>1 Dec</span><span>Today</span><span>31 Dec</span></div>
+      </div>
+      <div class="p sm" style="margin-top:14px;padding:18px">
+        <div style="display:flex;align-items:baseline;justify-content:space-between">
+          <span class="cap s">In vs out</span>
+          <span style="font-size:10.5px;color:var(--jade);font-weight:600">You kept 52%</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:13px">
+          <span style="width:30px;font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--txt4);font-weight:600">In</span>
+          <div class="track" style="margin-top:0;flex:1;height:6px"><span style="width:100%;background:var(--jade)"></span></div>
+          <span class="num" style="font-size:11.5px;width:46px;text-align:right">52,000</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:9px">
+          <span style="width:30px;font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--txt4);font-weight:600">Out</span>
+          <div class="track" style="margin-top:0;flex:1;height:6px"><span style="width:48%;background:var(--i-amber)"></span></div>
+          <span class="num" style="font-size:11.5px;width:46px;text-align:right">24,860</span>
+        </div>
+        <div class="mini" style="margin-top:11px">৳27,140 kept this month · ৳9,040 a month average</div>
+      </div>
+      <div style="display:flex;gap:10px;margin:14px 18px 0">
+        <div class="btn gold" style="flex:1">Export CSV</div>
+        <div class="btn ghost" style="flex:1">PDF</div>
+      </div>
+      ${tabbar('insight')}`
+  },
+  {
+    id:'limits', nav:'Limits', meta:'05',
+    title:'Limits',
+    blurb:'The monthly target first, then category limits showing all three states at once — over, close, on track — each with the amount still left.',
+    html:`
+      <div class="sh">
+        <div><div class="cap">December · 20 days left</div><h2 class="title">Limits</h2></div>
+        <button class="circ">${ic('pencil',18,1.7)}</button>
+      </div>
+      <div class="p glass">
+        <div class="cap g">Left to spend</div>
+        <div class="money num"><span class="cur">৳</span><span class="val" style="font-size:44px">15,140</span></div>
+        <div class="sub">of a ৳40,000 target · 77% of this month's income</div>
+        <div class="track" style="margin-top:18px"><span style="width:62%"></span></div>
+        <div class="trio num">
+          <div><div class="k">Spent</div><div class="v">24,860</div></div>
+          <div><div class="k">Safe a day</div><div class="v" style="color:var(--jade)">756</div></div>
+          <div><div class="k">Projected</div><div class="v">37,900</div></div>
+        </div>
+      </div>
+      <div class="lbl"><span class="cap s">By category</span><span style="font-size:10.5px;color:var(--txt5)">3 of 12 set</span></div>
+      <div class="rows">
+        <div class="lim" style="border-top:0">
+          <div class="t"><span class="dot" style="background:var(--i-amber)"></span><b>Eating out</b><span class="num">7,950 / 7,000</span></div>
+          <div class="track" style="margin-top:10px"><span style="width:100%;background:var(--coral)"></span></div>
+          <div class="n" style="color:var(--coral)">৳950 over, with 20 days to go</div>
+        </div>
+        <div class="lim">
+          <div class="t"><span class="dot" style="background:var(--i-jade)"></span><b>Groceries</b><span class="num">5,970 / 7,000</span></div>
+          <div class="track" style="margin-top:10px"><span style="width:85%;background:var(--amber)"></span></div>
+          <div class="n" style="color:var(--amber)">Close to the limit — ৳1,030 left</div>
+        </div>
+        <div class="lim">
+          <div class="t"><span class="dot" style="background:var(--i-blue)"></span><b>Transport</b><span class="num">3,980 / 6,000</span></div>
+          <div class="track" style="margin-top:10px"><span style="width:66%;background:var(--jade)"></span></div>
+          <div class="n" style="color:var(--txt3)">On track — ৳2,020 left</div>
+        </div>
+      </div>
+      <div class="btn ghost" style="margin:16px 18px 0">${ic('plus',15,2)} Add a limit</div>
+      <div class="p sm" style="margin-top:14px;display:flex;align-items:center;gap:14px">
+        <span class="nm"><b style="font-size:12.5px;font-weight:500">Carry unspent forward</b><span style="font-size:10px;color:var(--txt3);display:block;margin-top:3px">Adds what you save to January</span></span>
+        <span class="sw2 on"><i></i></span>
+      </div>
+      ${tabbar('limits')}`
+  },
+  {
+    id:'settings', nav:'Settings', meta:'06',
+    title:'Settings',
+    blurb:'Backup leads the screen rather than hiding at the bottom. Export opens the system share sheet, so Drive, WhatsApp and email all work with no account at all.',
+    html:`
+      <div class="sh" style="display:block">
+        <div class="cap">Daily Hisab · version 1.0</div><h2 class="title">Settings</h2>
+      </div>
+      <div class="p glass" style="padding:18px">
+        <div style="display:flex;align-items:center;gap:14px">
+          <span class="ico" style="width:40px;height:40px;flex:0 0 40px;background:var(--t-amber);color:var(--i-amber)">${ic('clock',19,1.7,'<circle cx="12" cy="12" r="8.6"></circle><path d="M12 8v4.6M12 16.3v.3"></path>')}</span>
+          <span class="nm"><b style="font-size:14px;font-weight:600">Last backup 12 days ago</b><span style="display:block;font-size:10.5px;color:var(--txt3);margin-top:4px">1,284 entries live only on this phone</span></span>
+        </div>
+        <div class="btn gold" style="margin-top:14px;height:46px">${ic('up',15,2)} Back up now</div>
+      </div>
+      <div class="cap s" style="margin:15px 22px 8px">Export &amp; backup</div>
+      <div class="rows">
+        <div class="row" style="border-top:0">
+          <span class="ico" style="width:36px;height:36px;flex:0 0 36px;background:var(--t-grey);color:var(--txtBright)">${ic('doc',16)}</span>
+          <span class="nm"><b>Export as CSV</b><span>Share sheet — Drive, WhatsApp, email</span></span>
+          <span class="chev">${ic('chev',15,2)}</span>
+        </div>
+        <div class="row">
+          <span class="ico" style="width:36px;height:36px;flex:0 0 36px;background:var(--t-grey);color:var(--txtBright)">${ic('doc',16)}</span>
+          <span class="nm"><b>Monthly PDF statement</b><span>Charts and category table</span></span>
+          <span class="chev">${ic('chev',15,2)}</span>
+        </div>
+        <div class="row">
+          <span class="ico" style="width:36px;height:36px;flex:0 0 36px;background:var(--t-grey);color:var(--txtBright)">${ic('down',16)}</span>
+          <span class="nm"><b>Restore from a file</b><span>Replaces everything on this phone</span></span>
+          <span class="chev">${ic('chev',15,2)}</span>
+        </div>
+        <div class="row">
+          <span class="ico" style="width:36px;height:36px;flex:0 0 36px;background:var(--t-grey);color:var(--txtBright)">${ic('cloud',16)}</span>
+          <span class="nm"><b>Auto backup to Drive</b><span>The only feature that uses internet</span></span>
+          <span class="sw2 off"><i></i></span>
+        </div>
+      </div>
+      <div class="cap s" style="margin:15px 22px 8px">Preferences</div>
+      <div class="rows">
+        <div class="row" style="border-top:0">
+          <span class="nm"><b style="font-weight:400">Language</b></span>
+          <span style="background:var(--sunken2);border-radius:99px;padding:3px;display:flex">
+            <b style="background:var(--fill);color:var(--onFill);font-size:10.5px;font-weight:600;padding:5px 12px;border-radius:99px">English</b>
+            <b style="color:var(--txt3);font-size:10.5px;font-weight:500;padding:5px 12px">বাংলা</b>
+          </span>
+        </div>
+        <div class="row"><span class="nm"><b style="font-weight:400">Currency</b></span><span style="font-size:12px;color:var(--txt3)">৳ BDT</span><span class="chev">${ic('chev',15,2)}</span></div>
+        <div class="row"><span class="nm"><b style="font-weight:400">Month starts on</b></span><span style="font-size:12px;color:var(--txt3)">Day 1</span><span class="chev">${ic('chev',15,2)}</span></div>
+        <div class="row"><span class="nm"><b style="font-weight:400">App lock</b></span><span style="font-size:12px;color:var(--txt3)">Fingerprint</span><span class="chev">${ic('chev',15,2)}</span></div>
+      </div>
+      <div class="offl" style="margin-top:10px">${ic('lock',12,1.9,'<rect x="5" y="11" width="14" height="9" rx="3"></rect>')} Fully offline · nothing leaves this phone</div>
+      ${tabbar('settings')}`
+  },
+  {
+    id:'empty', nav:'Empty state', meta:'07',
+    title:'Empty state',
+    blurb:'The first thing a new user sees. A village by the river rather than a grey box, and one obvious thing to do next.',
+    html:`
+      <div class="sh">
+        <div><div class="cap">Thursday, 11 December</div><h2 class="title">Today</h2></div>
+        <button class="circ">${ic('gear',19,1.6,'<circle cx="12" cy="12" r="3"></circle>')}</button>
+      </div>
+      <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 34px;text-align:center">
+        ${scene()}
+        <div style="font-size:20px;font-weight:700;letter-spacing:-.028em;margin-top:26px">Nothing spent yet</div>
+        <div style="font-size:13px;line-height:1.6;color:var(--txt3);margin-top:10px">
+          Add today's first expense and your daily, weekly and monthly pictures start building themselves.
+        </div>
+        <div class="btn gold" style="margin-top:24px;padding:0 26px">${ic('plus',15,2)} Add an expense</div>
+        <div class="offl" style="margin-top:22px">${ic('lock',12,1.9,'<rect x="5" y="11" width="14" height="9" rx="3"></rect>')} Works without internet</div>
+      </div>
+      ${tabbar('home')}`
+  }
+];
+
+const BN = {
+  'Thursday, 11 December':'বৃহস্পতিবার, ১১ ডিসেম্বর','Today':'আজ','Spent today':'আজকের খরচ',
+  'Four entries · ৳420 below yesterday':'চারটি খরচ · গতকালের চেয়ে ৳420 কম','December':'ডিসেম্বর',
+  '৳756 a day keeps you on target':'দিনে ৳756 করে খরচ করলে ঠিক থাকবে','Money in':'জমা','Money out':'খরচ','Kept':'জমেছে',
+  'Week':'সপ্তাহ','Per day':'প্রতিদিন','Remaining':'বাকি',"Today's entries":'আজকের হিসাব','View all':'সব দেখুন',
+  'Lunch':'দুপুরের খাবার','Eating out · Cash':'বাইরে খাওয়া · নগদ','Weekly bazar':'সাপ্তাহিক বাজার',
+  'Groceries · bKash':'বাজার · বিকাশ','CNG fare':'সিএনজি ভাড়া','Transport · Cash':'যাতায়াত · নগদ',
+  'Ledger':'খাতা','Insight':'রিপোর্ট','Limits':'বাজেট','Cancel':'বাতিল','11 Dec 2026':'11 ডিসে 2026',
+  'New entry':'নতুন হিসাব','Expense':'খরচ','Income':'আয়','Amount':'কত টাকা','Food':'খাবার','Bazar':'বাজার',
+  'Travel':'যাতায়াত','Bills':'বিল','More':'আরও','Cash':'নগদ','Save entry':'খরচ যোগ করুন','9 Dec 2026':'9 ডিসে 2026',
+  'Amount received':'কত টাকা পেলেন','Salary':'বেতন','Business':'ব্যবসা','Rent':'ভাড়া','Gift':'উপহার','9 Dec':'9 ডিসে',
+  'Bank':'ব্যাংক','Save income':'আয় যোগ করুন','December · 38 entries':'ডিসেম্বর · 38টি হিসাব',
+  'Search entries':'খুঁজুন','All':'সব','In this month':'এ মাসে জমা','Out this month':'এ মাসে খরচ',
+  'Today, 11 Dec':'আজ, 11 ডিসে','Yesterday, 10 Dec':'গতকাল, 10 ডিসে','Electricity bill':'বিদ্যুৎ বিল',
+  'Bills · Bank':'বিল · ব্যাংক','Tea and snacks':'চা-নাস্তা','Bus pass':'বাস পাস','Tuesday, 9 Dec':'মঙ্গলবার, 9 ডিসে',
+  'Income · Bank':'আয় · ব্যাংক','December 2026':'ডিসেম্বর 2026','8% LOWER':'8% কম','Month':'মাস','Year':'বছর',
+  'Where it went':'কোথায় খরচ হলো','Taka':'টাকা','Eating out':'বাইরে খাওয়া','Groceries':'বাজার','Transport':'যাতায়াত',
+  'Other':'অন্যান্য','Day by day':'প্রতিদিনের খরচ','avg ৳901':'গড় ৳901','1 Dec':'1 ডিসে','31 Dec':'31 ডিসে',
+  'In vs out':'জমা ও খরচ','You kept 52%':'52% জমেছে','In':'জমা','Out':'খরচ',
+  '৳27,140 kept this month · ৳9,040 a month average':'এ মাসে জমেছে ৳27,140 · মাসে গড়ে ৳9,040',
+  'Export CSV':'CSV এক্সপোর্ট','PDF':'পিডিএফ','December · 20 days left':'ডিসেম্বর · 20 দিন বাকি',
+  'Left to spend':'খরচ করা যাবে',"of a ৳40,000 target · 77% of this month's income":'৳40,000 বাজেটের মধ্যে · এ মাসের আয়ের 77%',
+  'Spent':'খরচ','Safe a day':'দিনে চলবে','Projected':'মাস শেষে','By category':'খাত অনুযায়ী',
+  '3 of 12 set':'12টির মধ্যে 3টি ঠিক করা','৳950 over, with 20 days to go':'৳950 বেশি, 20 দিন বাকি',
+  'Close to the limit — ৳1,030 left':'প্রায় শেষ — ৳1,030 বাকি','On track — ৳2,020 left':'ঠিক আছে — ৳2,020 বাকি',
+  'Add a limit':'বাজেট যোগ করুন','Carry unspent forward':'বাকি টাকা পরের মাসে',
+  'Adds what you save to January':'যা বাঁচবে তা জানুয়ারিতে যোগ হবে','Daily Hisab · version 1.0':'দৈনিক হিসাব · ভার্সন 1.0',
+  'Settings':'সেটিংস','Last backup 12 days ago':'শেষ ব্যাকআপ 12 দিন আগে',
+  '1,284 entries live only on this phone':'1,284টি হিসাব শুধু এই ফোনেই আছে','Back up now':'এখনই ব্যাকআপ',
+  'Export & backup':'এক্সপোর্ট ও ব্যাকআপ','Export as CSV':'CSV এক্সপোর্ট করুন',
+  'Share sheet — Drive, WhatsApp, email':'শেয়ার শিট — ড্রাইভ, হোয়াটসঅ্যাপ, ইমেইল',
+  'Monthly PDF statement':'মাসিক পিডিএফ হিসাব','Charts and category table':'চার্ট ও খাতের তালিকা',
+  'Restore from a file':'ফাইল থেকে ফিরিয়ে আনুন','Replaces everything on this phone':'এই ফোনের সব তথ্য বদলে যাবে',
+  'Auto backup to Drive':'ড্রাইভে অটো ব্যাকআপ','The only feature that uses internet':'একমাত্র এতে ইন্টারনেট লাগে',
+  'Preferences':'সাধারণ','Language':'ভাষা','Currency':'মুদ্রা','৳ BDT':'৳ টাকা','Month starts on':'মাস শুরু হয়',
+  'Day 1':'1 তারিখ','App lock':'অ্যাপ লক','Fingerprint':'আঙুলের ছাপ',
+  'Fully offline · nothing leaves this phone':'সম্পূর্ণ অফলাইন · কিছুই ফোনের বাইরে যায় না',
+  'Nothing spent yet':'এখনো কোনো খরচ নেই',
+  "Add today's first expense and your daily, weekly and monthly pictures start building themselves.":'আজকের প্রথম খরচ যোগ করুন — দৈনিক, সাপ্তাহিক ও মাসিক হিসাব নিজে থেকেই তৈরি হবে।',
+  'Add an expense':'খরচ যোগ করুন','Works without internet':'ইন্টারনেট ছাড়াই চলে'
+};
+const BNDIG = '\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED\u09EE\u09EF';
+function localize(root){
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const seen = [];
+  let n; while ((n = w.nextNode())) seen.push(n);
+  seen.forEach((node) => {
+    let t = node.nodeValue;
+    const key = t.trim();
+    if (key && BN[key]) t = t.replace(key, BN[key]);
+    node.nodeValue = t.replace(/[0-9]/g, (d) => BNDIG[+d]);
+  });
+}
+
+/* ---------- wiring ---------- */
+const nav = document.getElementById('nav');
+const screenEl = document.getElementById('screen');
+const tEl = document.getElementById('t');
+const bEl = document.getElementById('b');
+
+SCREENS.forEach((s, i) => {
+  const btn = document.createElement('button');
+  btn.innerHTML = `<span class="dot"></span>${s.nav}<i>${String(i + 1).padStart(2, '0')}</i>`;
+  btn.onclick = () => show(i);
+  nav.appendChild(btn);
+});
+
+let current = 0;
+let LANG = 'en';
+function show(i) {
+  current = i;
+  const s = SCREENS[i];
+  [...nav.children].forEach((b, j) => b.classList.toggle('on', j === i));
+  tEl.textContent = s.title;
+  bEl.textContent = s.blurb;
+  screenEl.innerHTML = village() + s.html;
+  if (LANG === 'bn') localize(screenEl);
+  location.hash = s.id;
+}
+
+/* theme */
+const bL = document.getElementById('bLight');
+const bD = document.getElementById('bDark');
+function theme(dark) {
+  document.body.classList.toggle('dark', dark);
+  bD.classList.toggle('on', dark);
+  bL.classList.toggle('on', !dark);
+  show(current);
+  try { localStorage.setItem('hisabTheme', dark ? 'dark' : 'light'); } catch (e) {}
+}
+bL.onclick = () => theme(false);
+
+const bEn = document.getElementById('bEn');
+const bBn = document.getElementById('bBn');
+function lang(bn) {
+  LANG = bn ? 'bn' : 'en';
+  document.body.classList.toggle('bn', bn);
+  bBn.classList.toggle('on', bn);
+  bEn.classList.toggle('on', !bn);
+  show(current);
+  try { localStorage.setItem('hisabLang', LANG); } catch (e) {}
+}
+bEn.onclick = () => lang(false);
+bBn.onclick = () => lang(true);
+bD.onclick = () => theme(true);
+
+let saved = 'light', savedLang = 'en';
+try { saved = localStorage.getItem('hisabTheme') || 'light'; savedLang = localStorage.getItem('hisabLang') || 'en'; } catch (e) {}
+LANG = savedLang;
+document.body.classList.toggle('bn', LANG === 'bn');
+bBn.classList.toggle('on', LANG === 'bn');
+bEn.classList.toggle('on', LANG !== 'bn');
+const startIdx = Math.max(0, SCREENS.findIndex(s => s.id === location.hash.slice(1)));
+current = startIdx;
+theme(saved === 'dark');
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowRight') show((current + 1) % SCREENS.length);
+  if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') show((current - 1 + SCREENS.length) % SCREENS.length);
+});
+</script>
+</body>
+</html>

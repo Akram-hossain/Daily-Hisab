@@ -1,0 +1,241 @@
+import 'package:flutter/widgets.dart';
+
+enum AppLang { en, bn }
+
+/// Natural, everyday Bangla — not dictionary Bangla. If you add a string,
+/// read the Bangla out loud; if you would not say it to a shopkeeper,
+/// it is wrong.
+const Map<String, List<String>> _s = {
+  // key:            [ English,                  বাংলা ]
+  'app': ['Daily Hisab', 'দৈনিক হিসাব'],
+  'today': ['Today', 'আজ'],
+  'ledger': ['Ledger', 'খাতা'],
+  'insight': ['Insight', 'রিপোর্ট'],
+  'limits': ['Limits', 'বাজেট'],
+  'settings': ['Settings', 'সেটিংস'],
+
+  'spentToday': ['Spent today', 'আজকের খরচ'],
+  'moneyIn': ['Money in', 'জমা'],
+  'moneyOut': ['Money out', 'খরচ'],
+  'kept': ['Kept', 'জমেছে'],
+  'week': ['Week', 'সপ্তাহ'],
+  'perDay': ['Per day', 'প্রতিদিন'],
+  'remaining': ['Remaining', 'বাকি'],
+  'todaysEntries': ["Today's entries", 'আজকের হিসাব'],
+  'viewAll': ['View all', 'সব দেখুন'],
+  'nothingYet': ['Nothing spent yet', 'এখনো কোনো খরচ নেই'],
+  'emptyBlurb': [
+    "Add today's first expense and your daily, weekly and monthly pictures start building themselves.",
+    'আজকের প্রথম খরচ যোগ করুন — দৈনিক, সাপ্তাহিক ও মাসিক হিসাব নিজে থেকেই তৈরি হবে।'
+  ],
+  'addExpense': ['Add an expense', 'খরচ যোগ করুন'],
+  'worksOffline': ['Works without internet', 'ইন্টারনেট ছাড়াই চলে'],
+
+  'newEntry': ['New entry', 'নতুন হিসাব'],
+  'expense': ['Expense', 'খরচ'],
+  'income': ['Income', 'আয়'],
+  'amount': ['Amount', 'কত টাকা'],
+  'amountReceived': ['Amount received', 'কত টাকা পেলেন'],
+  'saveEntry': ['Save entry', 'খরচ যোগ করুন'],
+  'saveIncome': ['Save income', 'আয় যোগ করুন'],
+  'cancel': ['Cancel', 'বাতিল'],
+  'note': ['Note', 'নোট'],
+  'more': ['More', 'আরও'],
+  'cash': ['Cash', 'নগদ'],
+  'bank': ['Bank', 'ব্যাংক'],
+  'bkash': ['bKash', 'বিকাশ'],
+
+  'search': ['Search entries', 'খুঁজুন'],
+  'all': ['All', 'সব'],
+  'inThisMonth': ['In this month', 'এ মাসে জমা'],
+  'outThisMonth': ['Out this month', 'এ মাসে খরচ'],
+  'noEntries': ['No entries yet', 'এখনো কিছু নেই'],
+  'undo': ['Undo', 'ফিরিয়ে আনুন'],
+  'deleted': ['Entry deleted', 'হিসাব মুছে গেছে'],
+
+  'whereItWent': ['Where it went', 'কোথায় খরচ হলো'],
+  'dayByDay': ['Day by day', 'প্রতিদিনের খরচ'],
+  'inVsOut': ['In vs out', 'জমা ও খরচ'],
+  'taka': ['Taka', 'টাকা'],
+  'other': ['Other', 'অন্যান্য'],
+  'avg': ['avg', 'গড়'],
+  'monthWord': ['Month', 'মাস'],
+  'yearWord': ['Year', 'বছর'],
+  'weekWord': ['Week', 'সপ্তাহ'],
+  'exportCsv': ['Export CSV', 'CSV এক্সপোর্ট'],
+  'pdf': ['PDF', 'পিডিএফ'],
+
+  'leftToSpend': ['Left to spend', 'খরচ করা যাবে'],
+  'spent': ['Spent', 'খরচ'],
+  'safeADay': ['Safe a day', 'দিনে চলবে'],
+  'projected': ['Projected', 'মাস শেষে'],
+  'byCategory': ['By category', 'খাত অনুযায়ী'],
+  'addLimit': ['Add a limit', 'বাজেট যোগ করুন'],
+  'carryForward': ['Carry unspent forward', 'বাকি টাকা পরের মাসে'],
+  'onTrack': ['On track', 'ঠিক আছে'],
+  'closeToLimit': ['Close to the limit', 'প্রায় শেষ'],
+  'overBy': ['over', 'বেশি'],
+  'left': ['left', 'বাকি'],
+  'daysToGo': ['days to go', 'দিন বাকি'],
+  'noLimits': ['No limits set yet', 'এখনো কোনো বাজেট নেই'],
+  'monthlyTarget': ['Monthly target', 'মাসিক বাজেট'],
+  'setTarget': ['Set the target', 'বাজেট ঠিক করুন'],
+  'save': ['Save', 'সেভ করুন'],
+
+  'exportBackup': ['Export & backup', 'এক্সপোর্ট ও ব্যাকআপ'],
+  'exportCsvRow': ['Export as CSV', 'CSV এক্সপোর্ট করুন'],
+  'exportCsvSub': [
+    'Share sheet — Drive, WhatsApp, email',
+    'শেয়ার শিট — ড্রাইভ, হোয়াটসঅ্যাপ, ইমেইল'
+  ],
+  'backupRow': ['Back up everything', 'সবকিছুর ব্যাকআপ'],
+  'backupSub': ['A single .hisab file you can keep anywhere', 'একটি .hisab ফাইল, যেখানে খুশি রাখুন'],
+  'restoreRow': ['Restore from a file', 'ফাইল থেকে ফিরিয়ে আনুন'],
+  'restoreSub': ['Replaces everything on this phone', 'এই ফোনের সব তথ্য বদলে যাবে'],
+  'backupNow': ['Back up now', 'এখনই ব্যাকআপ'],
+  'lastBackup': ['Last backup', 'শেষ ব্যাকআপ'],
+  'neverBackedUp': ['Never backed up', 'কখনো ব্যাকআপ হয়নি'],
+  'entriesOnPhone': ['entries live only on this phone', 'হিসাব শুধু এই ফোনেই আছে'],
+  'preferences': ['Preferences', 'সাধারণ'],
+  'language': ['Language', 'ভাষা'],
+  'currency': ['Currency', 'মুদ্রা'],
+  'monthStartsOn': ['Month starts on', 'মাস শুরু হয়'],
+  'dayN': ['Day', 'তারিখ'],
+  'appearance': ['Appearance', 'চেহারা'],
+  'lightMode': ['Light', 'আলো'],
+  'darkMode': ['Dark', 'অন্ধকার'],
+  'systemMode': ['System', 'ফোন অনুযায়ী'],
+  'fullyOffline': [
+    'Fully offline · nothing leaves this phone',
+    'সম্পূর্ণ অফলাইন · কিছুই ফোনের বাইরে যায় না'
+  ],
+  'version': ['version', 'ভার্সন'],
+
+  'categories': ['Categories', 'খাত'],
+  'newWord': ['New', 'নতুন'],
+  'categoriesSub': [
+    'Add your own, hide the ones you never use',
+    'নিজের খাত যোগ করুন, অপ্রয়োজনীয়গুলো লুকান'
+  ],
+  'expenseCategories': ['Expense categories', 'খরচের খাত'],
+  'incomeSources': ['Income sources', 'আয়ের উৎস'],
+  'addCategory': ['Add a category', 'নতুন খাত'],
+  'addIncomeSource': ['Add an income source', 'নতুন উৎস'],
+  'editCategory': ['Edit', 'বদলান'],
+  'nameLabel': ['Name', 'নাম'],
+  'iconLabel': ['Icon', 'আইকন'],
+  'colourLabel': ['Colour', 'রং'],
+  'hide': ['Hide', 'লুকান'],
+  'unhide': ['Show again', 'আবার দেখান'],
+  'hidden': ['Hidden', 'লুকানো'],
+  'remove': ['Remove', 'মুছে ফেলুন'],
+  'keptBecauseUsed': [
+    'It has entries behind it, so it was hidden instead of removed.',
+    'এতে হিসাব আছে, তাই মুছে না ফেলে লুকানো হয়েছে।'
+  ],
+  'usedBy': ['entries', 'টি হিসাব'],
+  'nameNeeded': ['Give it a name first', 'আগে একটি নাম দিন'],
+  'yesterday': ['Yesterday', 'গতকাল'],
+  'thisMonth': ['This month', 'এ মাসে'],
+  'restoreWarning': [
+    'This replaces every entry on this phone. It cannot be undone.',
+    'এই ফোনের সব হিসাব বদলে যাবে। এটা আর ফেরানো যাবে না।'
+  ],
+  'replaceEverything': ['Replace everything', 'সব বদলে দিন'],
+  'restored': ['Restored', 'ফিরিয়ে আনা হয়েছে'],
+  'nothingToExport': ['Nothing to export yet', 'এখনো রপ্তানির কিছু নেই'],
+};
+
+class L {
+  const L(this.lang);
+
+  final AppLang lang;
+
+  int get _i => lang == AppLang.bn ? 1 : 0;
+
+  String t(String key) {
+    final v = _s[key];
+    assert(v != null, 'Missing string: $key');
+    return v == null ? key : v[_i];
+  }
+
+  bool get isBn => lang == AppLang.bn;
+
+  /// Bangla uses its own digits. A Bangla UI with Latin numerals looks
+  /// half-finished, and money is most of this app.
+  String digits(String input) {
+    if (!isBn) return input;
+    const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+    final b = StringBuffer();
+    for (final code in input.codeUnits) {
+      if (code >= 48 && code <= 57) {
+        b.write(bn[code - 48]);
+      } else {
+        b.writeCharCode(code);
+      }
+    }
+    return b.toString();
+  }
+
+  static const months = [
+    ['January', 'জানুয়ারি'],
+    ['February', 'ফেব্রুয়ারি'],
+    ['March', 'মার্চ'],
+    ['April', 'এপ্রিল'],
+    ['May', 'মে'],
+    ['June', 'জুন'],
+    ['July', 'জুলাই'],
+    ['August', 'আগস্ট'],
+    ['September', 'সেপ্টেম্বর'],
+    ['October', 'অক্টোবর'],
+    ['November', 'নভেম্বর'],
+    ['December', 'ডিসেম্বর'],
+  ];
+
+  static const weekdays = [
+    ['Monday', 'সোমবার'],
+    ['Tuesday', 'মঙ্গলবার'],
+    ['Wednesday', 'বুধবার'],
+    ['Thursday', 'বৃহস্পতিবার'],
+    ['Friday', 'শুক্রবার'],
+    ['Saturday', 'শনিবার'],
+    ['Sunday', 'রবিবার'],
+  ];
+
+  String month(int m) => months[m - 1][_i];
+
+  String monthShort(int m) {
+    final full = month(m);
+    return isBn ? (m == 12 ? 'ডিসে' : full) : full.substring(0, 3);
+  }
+
+  String weekday(DateTime d) => weekdays[d.weekday - 1][_i];
+
+  /// "Thursday, 11 December"
+  String longDate(DateTime d) =>
+      digits('${weekday(d)}, ${d.day} ${month(d.month)}');
+
+  /// "11 Dec 2026"
+  String shortDate(DateTime d) =>
+      digits('${d.day} ${monthShort(d.month)} ${d.year}');
+}
+
+/// Makes [L] reachable from any widget without passing it down by hand.
+class Strings extends InheritedWidget {
+  const Strings({super.key, required this.l, required super.child});
+
+  final L l;
+
+  static L of(BuildContext context) {
+    final w = context.dependOnInheritedWidgetOfExactType<Strings>();
+    return w?.l ?? const L(AppLang.en);
+  }
+
+  @override
+  bool updateShouldNotify(Strings oldWidget) => oldWidget.l.lang != l.lang;
+}
+
+extension StringsOf on BuildContext {
+  L get l => Strings.of(this);
+  String tr(String key) => Strings.of(this).t(key);
+}

@@ -1,0 +1,5 @@
+.DS_Store
+.ci-shell/
+app/.dart_tool/
+app/build/
+app/pubspec.lock

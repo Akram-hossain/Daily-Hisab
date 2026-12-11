@@ -1,0 +1,105 @@
+name: build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  # Pinned so a Flutter release never breaks the build without us choosing it.
+  FLUTTER_VERSION: 3.50.3
+
+jobs:
+  check:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Cloning flutter/flutter directly keeps this workflow free of
+      # third-party actions: nothing but GitHub's own and Google's code runs
+      # against this repository.
+      - name: Install Flutter ${{ env.FLUTTER_VERSION }}
+        run: |
+          git clone --depth 1 -b "$FLUTTER_VERSION" \
+            https://github.com/flutter/flutter.git "$HOME/flutter"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Assemble project
+        run: tool/assemble.sh
+
+      - name: Analyze
+        working-directory: .ci-shell
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        working-directory: .ci-shell
+        run: flutter test
+
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Flutter ${{ env.FLUTTER_VERSION }}
+        run: |
+          git clone --depth 1 -b "$FLUTTER_VERSION" \
+            https://github.com/flutter/flutter.git "$HOME/flutter"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Assemble project
+        run: tool/assemble.sh
+
+      - name: Build APK
+        working-directory: .ci-shell
+        run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-hisab-android
+          path: .ci-shell/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+
+  ios:
+    name: iOS (compile check)
+    # macOS runners bill at ten times the Linux rate against a private
+    # repository's free minutes, so this one only runs when asked for.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Flutter ${{ env.FLUTTER_VERSION }}
+        run: |
+          git clone --depth 1 -b "$FLUTTER_VERSION" \
+            https://github.com/flutter/flutter.git "$HOME/flutter"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Assemble project
+        run: tool/assemble.sh
+
+      # Unsigned: it proves the iOS code compiles. Apple will not install an
+      # unsigned build on a real iPhone, so this is a check, not a delivery.
+      - name: Build iOS
+        working-directory: .ci-shell
+        run: flutter build ios --release --no-codesign
+
+      - name: Package for inspection
+        working-directory: .ci-shell
+        run: |
+          mkdir -p out/Payload
+          cp -R build/ios/iphoneos/Runner.app out/Payload/
+          cd out && zip -qry daily-hisab-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-hisab-ios-unsigned
+          path: .ci-shell/out/daily-hisab-unsigned.ipa
+          if-no-files-found: error
