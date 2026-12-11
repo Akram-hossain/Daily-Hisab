@@ -62,6 +62,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 caption: '${l.month(now.month)} · '
                     '${l.digits('$count')} ${l.isBn ? 'হিসাব' : 'entries'}',
                 title: l.t('ledger'),
+                showSettings: true,
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 28, 18, 0),
@@ -156,7 +157,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
   }
 }
 
-/// Entries grouped by day, each day carrying its own subtotal.
+/// One flat list, newest first, every row saying which day it belongs to.
+///
+/// It was grouped under a heading per day, which cost a heading and a gap
+/// for every day the ledger covered — fine for a week, wasteful over a
+/// year, where most days hold one entry and the headings outnumber the
+/// rows. The date moved onto the row instead, and the rows tightened.
 class _GroupedList extends StatelessWidget {
   const _GroupedList({required this.entries});
 
@@ -164,67 +170,39 @@ class _GroupedList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
     final l = context.l;
-
-    final days = <String, List<TxnView>>{};
-    for (final e in entries) {
-      days.putIfAbsent(e.txn.occurredOn, () => []).add(e);
-    }
-
     final today = ymd(DateTime.now());
-    final yesterday =
-        ymd(DateTime.now().subtract(const Duration(days: 1)));
+    final yesterday = ymd(DateTime.now().subtract(const Duration(days: 1)));
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(22, 0, 22, 20),
-      children: [
-        for (final entry in days.entries) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(0, 14, 0, 9),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Caption(
-                  _dayLabel(l, entry.key, today, yesterday),
-                  small: true,
-                ),
-                const Spacer(),
-                Text(
-                  _subtotal(l, entry.value),
-                  style: AppText.money.copyWith(fontSize: 11, color: c.text4),
-                ),
-              ],
-            ),
-          ),
-          for (var i = 0; i < entry.value.length; i++)
-            EntryRow(
-              view: entry.value[i],
-              first: i == 0,
-              onDelete: () => _delete(context, entry.value[i]),
-            ),
-        ],
-      ],
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(22, 6, 22, 20),
+      itemCount: entries.length,
+      // Built on demand rather than all at once: a ledger of a few
+      // thousand entries only ever builds the dozen on screen.
+      itemBuilder: (context, i) => EntryRow(
+        view: entries[i],
+        first: i == 0,
+        dense: true,
+        dateLabel: _dayLabel(l, entries[i].txn.occurredOn, today, yesterday),
+        onDelete: () => _delete(context, entries[i]),
+      ),
     );
   }
 
+  /// Today and yesterday are named; anything older is a date. A year is
+  /// only shown once the entry is not from this one, which is almost
+  /// never what you are looking at.
   String _dayLabel(L l, String key, String today, String yesterday) {
     if (key == today) return l.t('today');
     if (key == yesterday) return l.t('yesterday');
     final parts = key.split('-').map(int.parse).toList();
     final d = DateTime(parts[0], parts[1], parts[2]);
-    return l.digits('${l.weekday(d)}, ${d.day} ${l.monthShort(d.month)}');
-  }
-
-  String _subtotal(L l, List<TxnView> day) {
-    var net = 0;
-    for (final e in day) {
-      net += e.txn.kind == TxnKind.income ? e.txn.amount.minor : -e.txn.amount.minor;
-    }
-    return net >= 0
-        ? '+${formatMoney(l, Money(net))}'
-        : formatMoney(l, Money(net.abs()));
+    final thisYear = d.year == DateTime.now().year;
+    return l.digits(
+      thisYear
+          ? '${d.day} ${l.monthShort(d.month)}'
+          : '${d.day} ${l.monthShort(d.month)} ${d.year}',
+    );
   }
 
   Future<void> _delete(BuildContext context, TxnView view) async {

@@ -2,6 +2,8 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import '../settings_screen.dart';
+
 import 'panel.dart';
 
 import '../../l10n/strings.dart';
@@ -16,15 +18,25 @@ class ScreenHeader extends StatelessWidget {
     required this.caption,
     required this.title,
     this.trailing,
+    this.showSettings = false,
   });
 
   final String caption;
   final String title;
   final Widget? trailing;
 
+  /// Settings used to hang off the header of one screen, Today, so from
+  /// any other tab you had to go back there first to reach it. Every tab
+  /// screen passes this instead, and the gear sits at the end of the row
+  /// whether or not the screen has an action of its own. Pushed pages
+  /// leave it off: they have a close button, and settings is one tap
+  /// behind them.
+  final bool showSettings;
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final l = context.l;
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 28, 22, 0),
       child: Row(
@@ -35,15 +47,31 @@ class ScreenHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  caption.toUpperCase(),
-                  style: AppText.caption.copyWith(color: c.text3),
+                  l.isBn ? caption : caption.toUpperCase(),
+                  style: AppText.tracked(AppText.caption, l.isBn)
+                      .copyWith(color: c.text3),
                 ),
                 const SizedBox(height: 6),
-                Text(title, style: AppText.title.copyWith(color: c.text)),
+                Text(
+                  title,
+                  style: AppText.display(AppText.title, l.isBn)
+                      .copyWith(color: c.text),
+                ),
               ],
             ),
           ),
           if (trailing != null) trailing!,
+          if (showSettings) ...[
+            if (trailing != null) const SizedBox(width: 10),
+            RoundIconButton(
+              icon: Icons.settings_outlined,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const SettingsScreen(),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -195,9 +223,10 @@ class _Tab extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
+                fontFamily: 'HindSiliguri',
                 fontSize: 9,
                 fontWeight: FontWeight.w600,
-                letterSpacing: 0.72,
+                letterSpacing: context.l.isBn ? 0 : 0.72,
                 color: color,
               ),
             ),

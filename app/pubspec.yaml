@@ -33,10 +33,23 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  # NotoSansBengali is listed as an asset as well as a font because the PDF
+  # builder loads its bytes directly; the fonts: block only reaches the
+  # widget tree.
   assets:
     - fonts/NotoSansBengali.ttf
 
   fonts:
+    - family: HindSiliguri
+      fonts:
+        - asset: fonts/HindSiliguri-Regular.ttf
+          weight: 400
+        - asset: fonts/HindSiliguri-Medium.ttf
+          weight: 500
+        - asset: fonts/HindSiliguri-SemiBold.ttf
+          weight: 600
+        - asset: fonts/HindSiliguri-Bold.ttf
+          weight: 700
     - family: NotoSansBengali
       fonts:
         - asset: fonts/NotoSansBengali.ttf

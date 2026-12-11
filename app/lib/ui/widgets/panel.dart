@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/strings.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
 
@@ -96,11 +97,16 @@ class Caption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final l = context.l;
     return Text(
-      text.toUpperCase(),
-      style: (small ? AppText.captionSmall : AppText.caption).copyWith(
-        color: accent ? c.accent : c.text3,
-      ),
+      // Upper case is a Latin idea; Bengali has no second case, so the
+      // call does nothing there, and the tracking that goes with small
+      // caps would only pull its conjuncts apart.
+      l.isBn ? text : text.toUpperCase(),
+      style: AppText.tracked(
+        small ? AppText.captionSmall : AppText.caption,
+        l.isBn,
+      ).copyWith(color: accent ? c.accent : c.text3),
     );
   }
 }
@@ -197,6 +203,7 @@ class PrimaryButton extends StatelessWidget {
                 label.toUpperCase(),
                 style: TextStyle(
                   color: c.onFill,
+                  fontFamily: 'HindSiliguri',
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.72,
@@ -240,6 +247,7 @@ class GhostButton extends StatelessWidget {
               label.toUpperCase(),
               style: TextStyle(
                 color: c.text,
+                fontFamily: 'HindSiliguri',
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
                 letterSpacing: 0.72,

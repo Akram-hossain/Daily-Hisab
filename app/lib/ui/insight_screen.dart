@@ -83,6 +83,7 @@ class _InsightScreenState extends State<InsightScreen> {
               ScreenHeader(
                 caption: l.digits('${l.month(now.month)} ${now.year}'),
                 title: l.t('insight'),
+                showSettings: true,
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 28, 18, 0),

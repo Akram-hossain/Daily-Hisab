@@ -7,9 +7,9 @@ import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'add_entry_sheet.dart';
 import 'entry_actions.dart';
-import 'settings_screen.dart';
 import 'widgets/category_icon.dart';
 import 'widgets/money.dart';
+import 'widgets/village_art.dart';
 import 'widgets/panel.dart';
 import 'widgets/shell.dart';
 
@@ -120,12 +120,7 @@ class _Home extends StatelessWidget {
         ScreenHeader(
           caption: l.longDate(d.today),
           title: l.t('today'),
-          trailing: RoundIconButton(
-            icon: Icons.settings_outlined,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
-            ),
-          ),
+          showSettings: true,
         ),
         Panel(
           glass: true,
@@ -391,11 +386,23 @@ class EntryRow extends StatelessWidget {
     required this.view,
     this.first = false,
     this.onDelete,
+    this.dateLabel,
+    this.dense = false,
   });
 
   final TxnView view;
   final bool first;
   final VoidCallback? onDelete;
+
+  /// Set on a list that spans more than one day, where the row has to say
+  /// which day it belongs to. It sits under the amount rather than in the
+  /// subtitle: the eye already travels down that edge reading figures, and
+  /// a date is read the same way — by column, not by sentence.
+  final String? dateLabel;
+
+  /// Tighter rows, for the ledger, where the list is long and the point is
+  /// to get many entries on screen at once.
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
@@ -410,7 +417,7 @@ class EntryRow extends StatelessWidget {
       onTap: () => showEntryActions(context, view),
       onLongPress: onDelete,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: EdgeInsets.symmetric(vertical: dense ? 8 : 12),
         decoration: BoxDecoration(
           border: first ? null : Border(top: BorderSide(color: c.hair)),
         ),
@@ -419,8 +426,9 @@ class EntryRow extends StatelessWidget {
             CategoryBadge(
               icon: view.category.icon,
               colorKey: view.category.colorKey,
+              size: dense ? 32 : 38,
             ),
-            const SizedBox(width: 14),
+            SizedBox(width: dense ? 11 : 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -431,7 +439,7 @@ class EntryRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 3),
+                  SizedBox(height: dense ? 2 : 3),
                   Text(
                     [
                       name,
@@ -446,11 +454,26 @@ class EntryRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            Text(
-              isIncome
-                  ? '+${formatMoney(l, view.txn.amount)}'
-                  : formatMoney(l, view.txn.amount),
-              style: AppText.money.copyWith(color: isIncome ? c.jade : c.text),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  isIncome
+                      ? '+${formatMoney(l, view.txn.amount)}'
+                      : formatMoney(l, view.txn.amount),
+                  style: AppText.money.copyWith(
+                    fontSize: dense ? 14 : 15,
+                    color: isIncome ? c.jade : c.text,
+                  ),
+                ),
+                if (dateLabel != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    dateLabel!,
+                    style: AppText.rowFigure.copyWith(color: c.text4),
+                  ),
+                ],
+              ],
             ),
           ],
         ),
@@ -473,12 +496,7 @@ class _Empty extends StatelessWidget {
         ScreenHeader(
           caption: l.longDate(data.today),
           title: l.t('today'),
-          trailing: RoundIconButton(
-            icon: Icons.settings_outlined,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
-            ),
-          ),
+          showSettings: true,
         ),
         Expanded(
           child: Padding(
@@ -486,7 +504,7 @@ class _Empty extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const _VillageScene(),
+                const VillageArt(),
                 const SizedBox(height: 26),
                 Text(
                   l.t('nothingYet'),
@@ -533,89 +551,3 @@ class _Empty extends StatelessWidget {
 }
 
 /// The village drawn at full strength, as artwork rather than watermark.
-class _VillageScene extends StatelessWidget {
-  const _VillageScene();
-
-  /// The whole drawing lives inside one circle. The water used to be a
-  /// pill laid across it, which stuck out past the curve on both sides
-  /// and read as a bar rather than a river; it is clipped to the circle
-  /// now, so the scene has an edge and the boat is inside it.
-  static const double _size = 176;
-  static const double _water = 54;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return SizedBox(
-      width: 230,
-      height: 150,
-      child: Stack(
-        alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: [
-          ClipOval(
-            child: SizedBox(
-              width: _size,
-              height: _size,
-              child: Stack(
-                children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [c.tintAmber, c.panel],
-                      ),
-                    ),
-                    child: const SizedBox.expand(),
-                  ),
-                  Positioned(
-                    top: 18,
-                    right: 30,
-                    child: Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: c.villageSun.withValues(alpha: 0.55),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: _water,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Color.lerp(c.tintBlue, Colors.white, 0.16)!,
-                            c.tintBlue.withValues(alpha: 0.72),
-                          ],
-                        ),
-                      ),
-                      child: const SizedBox.expand(),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          // House above the waterline, boat on it. Both sit in the outer
-          // stack so the clip never trims them.
-          Positioned(
-            bottom: 150 / 2 + _size / 2 - _size + _water + 8,
-            child: Icon(Icons.home_outlined, size: 44, color: c.inkAmber),
-          ),
-          Positioned(
-            bottom: 150 / 2 + _size / 2 - _size + _water - 12,
-            child: Icon(Icons.sailing_outlined, size: 21, color: c.inkBlue),
-          ),
-        ],
-      ),
-    );
-  }
-}

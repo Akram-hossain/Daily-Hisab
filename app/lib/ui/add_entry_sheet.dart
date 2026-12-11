@@ -561,8 +561,7 @@ class _Keypad extends StatelessWidget {
             onTap: () => onDigit(k),
             child: Text(
               k == '.' ? '.' : l.digits(k),
-              style:
-                  const TextStyle(fontSize: 25, fontWeight: FontWeight.w500),
+              style: AppText.keypadKey.copyWith(color: c.text),
             ),
           ),
         _Key(

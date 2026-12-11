@@ -57,6 +57,7 @@ class _LimitsScreenState extends State<LimitsScreen> {
                     '${l.digits('${daysLeft < 0 ? 0 : daysLeft}')} '
                     '${l.isBn ? 'দিন বাকি' : 'days left'}',
                 title: l.t('limits'),
+                showSettings: true,
                 trailing: RoundIconButton(
                   icon: Icons.edit_outlined,
                   onTap: () => _editTarget(target, start),
