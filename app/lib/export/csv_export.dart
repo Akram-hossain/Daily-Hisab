@@ -51,5 +51,7 @@ Future<void> exportCsv(
   final file = File('${dir.path}/$name');
   await file.writeAsString(rows.toString());
 
-  await Share.shareXFiles([XFile(file.path)], subject: name);
+  await SharePlus.instance.share(
+    ShareParams(files: [XFile(file.path)], subject: name),
+  );
 }

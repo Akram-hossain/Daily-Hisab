@@ -42,7 +42,12 @@ Future<File> writeBackupFile() async {
 
 Future<void> shareBackup() async {
   final file = await writeBackupFile();
-  await Share.shareXFiles([XFile(file.path)], subject: file.uri.pathSegments.last);
+  await SharePlus.instance.share(
+    ShareParams(
+      files: [XFile(file.path)],
+      subject: file.uri.pathSegments.last,
+    ),
+  );
 }
 
 class RestoreSummary {
@@ -57,11 +62,10 @@ class RestoreSummary {
 /// Reads and validates a backup without touching the live database, so the
 /// user can be shown what they are about to replace before anything moves.
 Future<(RestoreSummary, Map<String, Object?>)?> readBackup() async {
-  final picked = await FilePicker.platform.pickFiles(withData: false);
-  final path = picked?.files.single.path;
-  if (path == null) return null;
+  final picked = await FilePicker.pickFile();
+  if (picked == null) return null;
 
-  final raw = await File(path).readAsString();
+  final raw = utf8.decode(await picked.readAsBytes());
   final json = jsonDecode(raw);
   if (json is! Map<String, Object?>) throw const FormatException('Not a backup');
 
