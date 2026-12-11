@@ -452,7 +452,7 @@ class _EditSheetState extends State<_EditSheet> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
                     child: Text(
-                      l.digits('$_usage') + ' ' + l.t('usedBy'),
+                      '${l.digits('$_usage')} ${l.t('usedBy')}',
                       style: AppText.rowSub.copyWith(color: c.text3),
                     ),
                   ),

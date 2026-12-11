@@ -28,17 +28,17 @@ void main() {
   });
 
   test('budget line states', () {
-    final over = BudgetLine(
+    const over = BudgetLine(
       category: _cat,
       limit: const Money(700000),
       spent: const Money(795000),
     );
-    final close = BudgetLine(
+    const close = BudgetLine(
       category: _cat,
       limit: const Money(700000),
       spent: const Money(597000),
     );
-    final fine = BudgetLine(
+    const fine = BudgetLine(
       category: _cat,
       limit: const Money(600000),
       spent: const Money(398000),

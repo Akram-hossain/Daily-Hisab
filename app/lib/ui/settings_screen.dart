@@ -373,7 +373,6 @@ class _ToggleRow extends StatelessWidget {
     required this.right,
     required this.rightSelected,
     required this.onSelect,
-    this.first = false,
   });
 
   final String title;
@@ -381,7 +380,6 @@ class _ToggleRow extends StatelessWidget {
   final String right;
   final bool rightSelected;
   final ValueChanged<bool> onSelect;
-  final bool first;
 
   @override
   Widget build(BuildContext context) {
@@ -412,7 +410,7 @@ class _ToggleRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 11),
       decoration: BoxDecoration(
-        border: first ? null : Border(top: BorderSide(color: c.hair)),
+        border: Border(top: BorderSide(color: c.hair)),
       ),
       child: Row(
         children: [

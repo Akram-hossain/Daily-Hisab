@@ -1,4 +1,6 @@
-import 'package:flutter/foundation.dart';
+// `show` rather than a bare import: foundation also exports a Category,
+// which would make every mention of our own Category ambiguous.
+import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:sqflite/sqflite.dart';
 
 import 'db.dart';

@@ -19,6 +19,9 @@ flutter create \
   --platforms=android,ios \
   "$OUT"
 
+# Drop what the template generated: its main.dart and widget_test.dart
+# refer to a MyApp that is not ours, and a stale test fails the build.
+rm -rf "$OUT/lib" "$OUT/test"
 cp -R "$ROOT/app/lib" "$OUT/"
 cp -R "$ROOT/app/test" "$OUT/"
 cp "$ROOT/app/pubspec.yaml" "$OUT/pubspec.yaml"

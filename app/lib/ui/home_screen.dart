@@ -185,12 +185,12 @@ class _Home extends StatelessWidget {
                     value: formatMoney(l, d.month.income, sign: true),
                     color: c.jade,
                   ),
-                  _VRule(),
+                  const _VRule(),
                   _Figure(
                     label: l.t('moneyOut'),
                     value: '−${formatMoney(l, d.month.expense)}',
                   ),
-                  _VRule(),
+                  const _VRule(),
                   _Figure(
                     label: l.t('kept'),
                     value: formatMoney(l, d.month.kept),
@@ -208,12 +208,12 @@ class _Home extends StatelessWidget {
           child: Row(
             children: [
               _Stat(label: l.t('week'), value: formatMoney(l, d.weekTotal)),
-              _VRule(height: 30),
+              const _VRule(height: 30),
               _Stat(
                 label: l.t('perDay'),
                 value: formatMoney(l, _perDay(d)),
               ),
-              _VRule(height: 30),
+              const _VRule(height: 30),
               _Stat(
                 label: l.t('remaining'),
                 value: d.target == null
