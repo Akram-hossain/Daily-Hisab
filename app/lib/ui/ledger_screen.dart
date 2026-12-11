@@ -80,7 +80,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         child: TextField(
                           controller: _controller,
                           onChanged: (v) => setState(() => _query = v),
-                          style: TextStyle(fontSize: 13, color: c.text),
+                          style: TextStyle(fontSize: 16, color: c.text),
                           decoration: InputDecoration(
                             isDense: true,
                             border: InputBorder.none,

@@ -373,7 +373,7 @@ class _EditSheetState extends State<_EditSheet> {
                         controller: _controller,
                         autofocus: !editing,
                         textCapitalization: TextCapitalization.sentences,
-                        style: const TextStyle(fontSize: 14),
+                        style: const TextStyle(fontSize: 16),
                         decoration: const InputDecoration(
                           isDense: true,
                           border: InputBorder.none,

@@ -42,6 +42,7 @@ cp "$ROOT/app/web/manifest.json" web/manifest.json
 # sed, not python: this also runs on Vercel's build image, where only the
 # basics are guaranteed. The suffix keeps -i portable between BSD and GNU.
 sed -i.bak \
+  -e 's|<!-- \(<meta name="viewport"[^>]*>\) -->|\1|' \
   -e 's|<title>daily_hisab</title>|<title>Daily Hisab · দৈনিক হিসাব</title>|' \
   -e 's|content="daily_hisab"|content="Daily Hisab"|g' \
   -e 's|content="A new Flutter project."|content="Your daily expenses and income, kept on your own device."|' \

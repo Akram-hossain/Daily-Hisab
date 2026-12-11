@@ -479,12 +479,12 @@ class _InfoField extends StatelessWidget {
               maxLines: maxLines,
               minLines: minLines,
               autofocus: autofocus,
-              style: AppText.rowTitle.copyWith(fontSize: 15, height: 1.5),
+              style: AppText.rowTitle.copyWith(fontSize: 16, height: 1.5),
               decoration: InputDecoration(
                 border: InputBorder.none,
                 hintText: hint,
                 hintStyle:
-                    AppText.rowTitle.copyWith(fontSize: 15, color: c.text5),
+                    AppText.rowTitle.copyWith(fontSize: 16, color: c.text5),
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(vertical: 12),
               ),

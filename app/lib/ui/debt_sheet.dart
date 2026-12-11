@@ -331,15 +331,15 @@ class _Field extends StatelessWidget {
               keyboardType: keyboardType,
               maxLines: maxLines,
               autofocus: autofocus,
-              style: AppText.rowTitle.copyWith(fontSize: 15),
+              style: AppText.rowTitle.copyWith(fontSize: 16),
               decoration: InputDecoration(
                 border: InputBorder.none,
                 hintText: hint,
                 hintStyle: AppText.rowTitle
-                    .copyWith(fontSize: 15, color: c.text5),
+                    .copyWith(fontSize: 16, color: c.text5),
                 prefixText: prefix == null ? null : '$prefix ',
                 prefixStyle: AppText.rowTitle
-                    .copyWith(fontSize: 15, color: c.text4),
+                    .copyWith(fontSize: 16, color: c.text4),
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(vertical: 12),
               ),
