@@ -30,18 +30,18 @@ void main() {
   test('budget line states', () {
     const over = BudgetLine(
       category: _cat,
-      limit: const Money(700000),
-      spent: const Money(795000),
+      limit: Money(700000),
+      spent: Money(795000),
     );
     const close = BudgetLine(
       category: _cat,
-      limit: const Money(700000),
-      spent: const Money(597000),
+      limit: Money(700000),
+      spent: Money(597000),
     );
     const fine = BudgetLine(
       category: _cat,
-      limit: const Money(600000),
-      spent: const Money(398000),
+      limit: Money(600000),
+      spent: Money(398000),
     );
     expect(over.isOver, isTrue);
     expect(close.isClose, isTrue);
