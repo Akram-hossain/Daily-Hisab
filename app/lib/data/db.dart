@@ -1,10 +1,10 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-/// Schema version 2. Every future change gets a numbered step in
+/// Schema version 3. Every future change gets a numbered step in
 /// [_migrate] and never an edit to [_v1] — the only way an installed app
 /// keeps its data.
-const int schemaVersion = 2;
+const int schemaVersion = 3;
 
 /// The categories a new install starts with: enough to record a normal day
 /// without stopping to set anything up, and all of them editable or
@@ -48,6 +48,7 @@ class Db {
       },
       onCreate: (db, version) async {
         await _v1(db);
+        await _v3(db);
         await _seed(db);
       },
       onUpgrade: _migrate,
@@ -125,12 +126,50 @@ class Db {
   }
 
   static Future<void> _migrate(Database db, int from, int to) async {
+    if (from < 3) {
+      // Debts and the info book. Both are additions, so an upgrade only
+      // creates the tables and leaves every existing row where it is.
+      await _v3(db);
+    }
     if (from < 2) {
       // The defaults changed. Only the missing ones are added: a category
       // already there may have entries against it, or a name its owner
       // edited, and an upgrade has no business touching either.
       await _writeCategories(db, onlyMissing: true);
     }
+  }
+
+  /// Debts owed in either direction, and the info book: the few details
+  /// worth keeping beside the money — a bank account, a bike's papers.
+  /// Both soft-delete, like transactions, so a slip is recoverable.
+  static Future<void> _v3(Database db) async {
+    await db.execute('''
+      CREATE TABLE debts (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        person       TEXT    NOT NULL,
+        amount_minor INTEGER NOT NULL,
+        direction    TEXT    NOT NULL,
+        occurred_on  TEXT    NOT NULL,
+        due_on       TEXT,
+        note         TEXT,
+        settled_on   TEXT,
+        created_at   INTEGER NOT NULL,
+        updated_at   INTEGER NOT NULL,
+        deleted_at   INTEGER
+      )''');
+    await db.execute(
+        'CREATE INDEX idx_debts_open ON debts (deleted_at, settled_on)');
+    await db.execute('''
+      CREATE TABLE notes (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        title      TEXT    NOT NULL,
+        kind       TEXT    NOT NULL,
+        body       TEXT    NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        deleted_at INTEGER
+      )''');
   }
 
   /// Writes the default categories. With [onlyMissing] it adds the ones

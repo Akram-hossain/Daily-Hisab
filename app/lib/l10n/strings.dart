@@ -13,6 +13,62 @@ const Map<String, List<String>> _s = {
   'insight': ['Insight', 'রিপোর্ট'],
   'limits': ['Limits', 'বাজেট'],
   'settings': ['Settings', 'সেটিংস'],
+  'debts': ['Debts', 'ধার'],
+
+  // Debts. "ধার" covers both directions in speech, so the two lists say
+  // plainly who is waiting for whom.
+  'owedToMe': ['They owe me', 'পাব'],
+  'owedByMe': ['I owe', 'দেব'],
+  'willCollect': ['To collect', 'পাওনা'],
+  'willPay': ['To pay', 'দেনা'],
+  'netDebt': ['Net', 'সবমিলিয়ে'],
+  'newDebt': ['New debt', 'নতুন ধার'],
+  'editDebt': ['Edit debt', 'ধার বদলান'],
+  'personName': ['Name', 'কার নাম'],
+  'personHint': ['Who is it with?', 'কার সাথে?'],
+  'lentOn': ['Date', 'তারিখ'],
+  'dueOn': ['Due', 'ফেরতের তারিখ'],
+  'noDueDate': ['No due date', 'তারিখ নেই'],
+  'markPaid': ['Mark as settled', 'শোধ হয়েছে'],
+  'markUnpaid': ['Reopen', 'আবার খোলা'],
+  'settledWord': ['Settled', 'শোধ হয়েছে'],
+  'overdueWord': ['Overdue', 'সময় পেরিয়েছে'],
+  'saveDebt': ['Save debt', 'ধার যোগ করুন'],
+  'noDebts': ['No debts', 'কোনো ধার নেই'],
+  'noDebtsBlurb': [
+    'Money you have lent or borrowed goes here, so you stop keeping it in your head.',
+    'কাকে কত দিয়েছেন বা কার কাছে কত নিয়েছেন — সব এখানে থাকবে, মুখস্থ রাখতে হবে না।'
+  ],
+  'settledCount': ['Settled', 'শোধ হয়েছে'],
+
+  // The info book.
+  'infoBook': ['Info book', 'তথ্য'],
+  'infoBookSub': [
+    'Account numbers, papers, anything worth keeping',
+    'অ্যাকাউন্ট নম্বর, কাগজপত্র, যা মনে রাখা দরকার'
+  ],
+  'newInfo': ['New page', 'নতুন তথ্য'],
+  'editInfo': ['Edit page', 'তথ্য বদলান'],
+  'infoTitle': ['Title', 'নাম'],
+  'infoTitleHint': ['Bank account, bike papers…', 'ব্যাংক অ্যাকাউন্ট, বাইকের কাগজ…'],
+  'infoBody': ['Details', 'বিস্তারিত'],
+  'infoBodyHint': ['Anything you want to remember', 'যা মনে রাখতে চান'],
+  'noInfo': ['Nothing saved yet', 'এখনো কিছু নেই'],
+  'noInfoBlurb': [
+    'Keep the details you look up again and again — they stay on this phone only.',
+    'যে তথ্যগুলো বারবার খুঁজতে হয় সেগুলো রাখুন — সব শুধু এই ফোনেই থাকবে।'
+  ],
+  'infoWarning': [
+    'Kept in plain text on this device. Anyone who can open your phone can read it, so leave out PINs and passwords.',
+    'এই ফোনে সাধারণভাবেই রাখা হয়। যে ফোন খুলতে পারবে সে পড়তে পারবে — তাই পিন বা পাসওয়ার্ড রাখবেন না।'
+  ],
+  'kindBank': ['Bank', 'ব্যাংক'],
+  'kindVehicle': ['Vehicle', 'গাড়ি'],
+  'kindDocument': ['Document', 'কাগজ'],
+  'kindPerson': ['Person', 'ব্যক্তি'],
+  'kindOther': ['Other', 'অন্যান্য'],
+  'copied': ['Copied', 'কপি হয়েছে'],
+  'copyWord': ['Copy', 'কপি'],
 
   'spentToday': ['Spent today', 'আজকের খরচ'],
   'moneyIn': ['Money in', 'জমা'],
@@ -48,6 +104,7 @@ const Map<String, List<String>> _s = {
   'saveIncome': ['Save income', 'আয় যোগ করুন'],
   'cancel': ['Cancel', 'বাতিল'],
   'note': ['Note', 'নোট'],
+  'optional': ['Optional', 'না দিলেও চলবে'],
   'more': ['More', 'আরও'],
   'cash': ['Cash', 'নগদ'],
   'bank': ['Bank', 'ব্যাংক'],
@@ -128,7 +185,7 @@ const Map<String, List<String>> _s = {
   'currency': ['Currency', 'মুদ্রা'],
   'monthStartsOn': ['Month starts on', 'মাস শুরু হয়'],
   'dayN': ['Day', 'তারিখ'],
-  'appearance': ['Appearance', 'চেহারা'],
+  'appearance': ['Theme', 'থিম'],
   'lightMode': ['Light', 'আলো'],
   'darkMode': ['Dark', 'অন্ধকার'],
   'systemMode': ['System', 'ফোন অনুযায়ী'],

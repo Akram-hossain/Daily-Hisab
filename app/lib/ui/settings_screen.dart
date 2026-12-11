@@ -10,6 +10,7 @@ import '../l10n/strings.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'categories_screen.dart';
+import 'info_screen.dart';
 import 'widgets/category_icon.dart';
 import 'widgets/panel.dart';
 import 'widgets/pressable.dart';
@@ -67,7 +68,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 final startDay = snap.data?.$3 ?? 1;
 
                 return ListView(
-                  padding: const EdgeInsets.only(bottom: 30),
+                  padding: const EdgeInsets.only(bottom: 14),
                   children: [
                     ScreenHeader(
                       caption: '${l.t('app')} · ${l.t('version')} '
@@ -148,7 +149,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         children: [
                           _Row(
                             first: true,
-                            icon: 'bill',
+                            glyph: Icons.picture_as_pdf_outlined,
                             title: l.t('exportPdfRow'),
                             subtitle: l.t('exportPdfSub'),
                             busy: _busy == 'pdf',
@@ -161,7 +162,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             }),
                           ),
                           _Row(
-                            icon: 'bill',
+                            glyph: Icons.table_chart_outlined,
                             title: l.t('exportCsvRow'),
                             subtitle: l.t('exportCsvSub'),
                             busy: _busy == 'csv',
@@ -174,7 +175,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             }),
                           ),
                           _Row(
-                            icon: 'bazar',
+                            glyph: Icons.inventory_2_outlined,
                             title: l.t('backupRow'),
                             subtitle: l.t('backupSub'),
                             busy: _busy == 'backup',
@@ -184,7 +185,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             }),
                           ),
                           _Row(
-                            icon: 'travel',
+                            glyph: Icons.settings_backup_restore,
                             title: l.t('restoreRow'),
                             subtitle: l.t('restoreSub'),
                             busy: _busy == 'restore',
@@ -203,7 +204,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         children: [
                           _Row(
                             first: true,
-                            icon: 'more',
+                            glyph: Icons.menu_book_outlined,
+                            title: l.t('infoBook'),
+                            subtitle: l.t('infoBookSub'),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const InfoScreen(),
+                              ),
+                            ),
+                          ),
+                          _Row(
+                            glyph: Icons.category_outlined,
                             title: l.t('categories'),
                             subtitle: l.t('categoriesSub'),
                             onTap: () => Navigator.of(context).push(
@@ -235,7 +246,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 22),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -251,7 +262,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 2),
                     const _MadeBy(),
                   ],
                 );
@@ -329,7 +340,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
 class _Row extends StatelessWidget {
   const _Row({
-    required this.icon,
+    required this.glyph,
     required this.title,
     required this.subtitle,
     this.onTap,
@@ -337,7 +348,10 @@ class _Row extends StatelessWidget {
     this.busy = false,
   });
 
-  final String icon;
+  /// A settings row names an action, so it gets the icon for that action.
+  /// These used to borrow the category pictograms, which is how exporting
+  /// a PDF ended up marked with a lightning bolt.
+  final IconData glyph;
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
@@ -360,7 +374,15 @@ class _Row extends StatelessWidget {
         ),
         child: Row(
           children: [
-            CategoryBadge(icon: icon, colorKey: 'grey', size: 36, plain: true),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: c.sunken2,
+              ),
+              child: Icon(glyph, size: 17, color: c.text2),
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(

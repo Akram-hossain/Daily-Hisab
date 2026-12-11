@@ -5,6 +5,7 @@ import 'app_state.dart';
 import 'l10n/strings.dart';
 import 'theme/app_theme.dart';
 import 'ui/add_entry_sheet.dart';
+import 'ui/debt_screen.dart';
 import 'ui/home_screen.dart';
 import 'ui/insight_screen.dart';
 import 'ui/ledger_screen.dart';
@@ -68,6 +69,7 @@ class _RootShellState extends State<RootShell> {
                   children: const [
                     HomeScreen(),
                     LedgerScreen(),
+                    DebtScreen(),
                     InsightScreen(),
                     LimitsScreen(),
                   ],

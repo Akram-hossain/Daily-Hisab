@@ -1,6 +1,7 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 
 import '../data/models.dart';
 import '../data/repo.dart';
@@ -556,24 +557,78 @@ class _Keypad extends StatelessWidget {
       childAspectRatio: 2.3,
       children: [
         for (final k in keys)
-          InkWell(
+          _Key(
             onTap: () => onDigit(k),
-            borderRadius: BorderRadius.circular(18),
-            child: Center(
-              child: Text(
-                k == '.' ? '.' : l.digits(k),
-                style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w500),
-              ),
+            child: Text(
+              k == '.' ? '.' : l.digits(k),
+              style:
+                  const TextStyle(fontSize: 25, fontWeight: FontWeight.w500),
             ),
           ),
-        InkWell(
+        _Key(
           onTap: onBackspace,
-          borderRadius: BorderRadius.circular(18),
-          child: Center(
-            child: Icon(Icons.backspace_outlined, size: 22, color: c.text3),
-          ),
+          child: Icon(Icons.backspace_outlined, size: 22, color: c.text3),
         ),
       ],
+    );
+  }
+}
+
+/// One key of the pad. It paints its own press state rather than relying
+/// on an ink splash: the sheet draws its surface over the Material the
+/// splash lands on, so the ripple was there all along and never visible.
+/// A key has to answer the finger — on a keypad that is the whole feel.
+class _Key extends StatefulWidget {
+  const _Key({required this.child, required this.onTap});
+
+  final Widget child;
+  final VoidCallback onTap;
+
+  @override
+  State<_Key> createState() => _KeyState();
+}
+
+class _KeyState extends State<_Key> {
+  bool _down = false;
+
+  void _set(bool v) {
+    if (_down != v) setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => _set(true),
+      onTapUp: (_) => _set(false),
+      onTapCancel: () => _set(false),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        widget.onTap();
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 110),
+          curve: Curves.easeOut,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            color: _down ? c.fill.withValues(alpha: 0.16) : Colors.transparent,
+            border: Border.all(
+              color: _down ? c.fill.withValues(alpha: 0.4) : Colors.transparent,
+            ),
+          ),
+          child: Center(
+            child: AnimatedScale(
+              scale: _down ? 1.14 : 1,
+              duration: const Duration(milliseconds: 110),
+              curve: Curves.easeOut,
+              child: widget.child,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

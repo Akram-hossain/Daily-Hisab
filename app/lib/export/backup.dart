@@ -8,7 +8,15 @@ import '../data/db.dart';
 import '../data/repo.dart';
 import 'file_out.dart';
 
-const _tables = ['categories', 'accounts', 'transactions', 'budgets', 'settings'];
+const _tables = [
+  'categories',
+  'accounts',
+  'transactions',
+  'budgets',
+  'debts',
+  'notes',
+  'settings',
+];
 
 /// A .hisab file is JSON: a manifest plus every row of every table.
 /// Shipping the raw .db would tie a backup to one SQLite version; this

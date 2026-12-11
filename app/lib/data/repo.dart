@@ -488,4 +488,197 @@ class Repo extends ChangeNotifier {
         await db.query('settings', where: 'key = ?', whereArgs: [key]);
     return rows.isEmpty ? null : rows.first['value'] as String;
   }
+
+  // ---- Debts -------------------------------------------------------
+
+  /// Open debts first, oldest first within each group, then the settled
+  /// ones newest first: what still needs doing rises, what is done sinks.
+  Future<List<Debt>> debts({bool includeSettled = true}) async {
+    final db = await _db;
+    final rows = await db.query(
+      'debts',
+      where: includeSettled
+          ? 'deleted_at IS NULL'
+          : 'deleted_at IS NULL AND settled_on IS NULL',
+      orderBy: 'settled_on IS NOT NULL, '
+          'CASE WHEN settled_on IS NULL THEN occurred_on END ASC, '
+          'settled_on DESC, id DESC',
+    );
+    return rows.map(Debt.fromRow).toList();
+  }
+
+  /// What is still outstanding each way. Settled debts are left out: a
+  /// paid loan is history, not a figure anyone needs on screen.
+  Future<DebtTotals> debtTotals() async {
+    final db = await _db;
+    final rows = await db.rawQuery(
+      'SELECT direction, SUM(amount_minor) AS total FROM debts '
+      'WHERE deleted_at IS NULL AND settled_on IS NULL GROUP BY direction',
+    );
+    var toMe = 0;
+    var byMe = 0;
+    for (final r in rows) {
+      final total = (r['total'] as int?) ?? 0;
+      if (r['direction'] == 'owed_by_me') {
+        byMe = total;
+      } else {
+        toMe = total;
+      }
+    }
+    return DebtTotals(toMe: Money(toMe), byMe: Money(byMe));
+  }
+
+  Future<int> addDebt({
+    required String person,
+    required Money amount,
+    required DebtDirection direction,
+    required DateTime on,
+    DateTime? dueOn,
+    String? note,
+  }) async {
+    final db = await _db;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final id = await db.insert('debts', {
+      'person': person.trim(),
+      'amount_minor': amount.minor,
+      'direction': debtDirectionToDb(direction),
+      'occurred_on': ymd(on),
+      'due_on': dueOn == null ? null : ymd(dueOn),
+      'note': (note == null || note.trim().isEmpty) ? null : note.trim(),
+      'created_at': now,
+      'updated_at': now,
+    });
+    notifyListeners();
+    return id;
+  }
+
+  Future<void> updateDebt({
+    required int id,
+    required String person,
+    required Money amount,
+    required DebtDirection direction,
+    required DateTime on,
+    DateTime? dueOn,
+    String? note,
+  }) async {
+    final db = await _db;
+    await db.update(
+      'debts',
+      {
+        'person': person.trim(),
+        'amount_minor': amount.minor,
+        'direction': debtDirectionToDb(direction),
+        'occurred_on': ymd(on),
+        'due_on': dueOn == null ? null : ymd(dueOn),
+        'note': (note == null || note.trim().isEmpty) ? null : note.trim(),
+        'updated_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    notifyListeners();
+  }
+
+  /// Marks a debt paid, or reopens it. Settling keeps the row: the point
+  /// of a ledger is that you can still see what was owed and when.
+  Future<void> setDebtSettled(int id, bool settled) async {
+    final db = await _db;
+    await db.update(
+      'debts',
+      {
+        'settled_on': settled ? ymd(DateTime.now()) : null,
+        'updated_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    notifyListeners();
+  }
+
+  Future<void> deleteDebt(int id) async {
+    final db = await _db;
+    await db.update(
+      'debts',
+      {'deleted_at': DateTime.now().millisecondsSinceEpoch},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    notifyListeners();
+  }
+
+  Future<void> undoDeleteDebt(int id) async {
+    final db = await _db;
+    await db.update('debts', {'deleted_at': null},
+        where: 'id = ?', whereArgs: [id]);
+    notifyListeners();
+  }
+
+  // ---- Info book ---------------------------------------------------
+
+  Future<List<InfoNote>> notes() async {
+    final db = await _db;
+    final rows = await db.query(
+      'notes',
+      where: 'deleted_at IS NULL',
+      orderBy: 'sort_order ASC, updated_at DESC',
+    );
+    return rows.map(InfoNote.fromRow).toList();
+  }
+
+  Future<int> addNote({
+    required String title,
+    required String kind,
+    required String body,
+  }) async {
+    final db = await _db;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final id = await db.insert('notes', {
+      'title': title.trim(),
+      'kind': kind,
+      'body': body.trim(),
+      'created_at': now,
+      'updated_at': now,
+    });
+    notifyListeners();
+    return id;
+  }
+
+  Future<void> updateNote({
+    required int id,
+    required String title,
+    required String kind,
+    required String body,
+  }) async {
+    final db = await _db;
+    await db.update(
+      'notes',
+      {
+        'title': title.trim(),
+        'kind': kind,
+        'body': body.trim(),
+        'updated_at': DateTime.now().millisecondsSinceEpoch,
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    notifyListeners();
+  }
+
+  Future<void> deleteNote(int id) async {
+    final db = await _db;
+    await db.update(
+      'notes',
+      {'deleted_at': DateTime.now().millisecondsSinceEpoch},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    notifyListeners();
+  }
+
+  Future<void> undoDeleteNote(int id) async {
+    final db = await _db;
+    await db.update('notes', {'deleted_at': null},
+        where: 'id = ?', whereArgs: [id]);
+    notifyListeners();
+  }
 }

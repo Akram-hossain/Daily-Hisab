@@ -111,6 +111,7 @@ class AppTabBar extends StatelessWidget {
     final items = [
       (Icons.home_outlined, Icons.home, l.t('today')),
       (Icons.receipt_long_outlined, Icons.receipt_long, l.t('ledger')),
+      (Icons.handshake_outlined, Icons.handshake, l.t('debts')),
       null,
       (Icons.bar_chart_outlined, Icons.bar_chart, l.t('insight')),
       (Icons.adjust_outlined, Icons.adjust, l.t('limits')),
@@ -203,7 +204,11 @@ class AppTabBar extends StatelessWidget {
 
   /// The raised add button sits in the middle of five slots but is not a
   /// tab, so slots 3 and 4 map to tabs 2 and 3.
-  int _tabIndex(int slot) => slot > 2 ? slot - 1 : slot;
+  /// The bar has one slot that holds no tab — the gap the add button
+  /// rises through — so every slot past it names a tab one lower.
+  static const _gapSlot = 3;
+
+  int _tabIndex(int slot) => slot > _gapSlot ? slot - 1 : slot;
 }
 
 class _Tab extends StatelessWidget {

@@ -184,3 +184,111 @@ class CategorySlice {
   final Category category;
   final Money total;
 }
+
+/// Which way a debt points. Keeping it as a direction rather than a signed
+/// amount means a list can be grouped and totalled without ever having to
+/// reason about which side of zero a number is on.
+enum DebtDirection { owedToMe, owedByMe }
+
+DebtDirection debtDirectionFromDb(String s) =>
+    s == 'owed_by_me' ? DebtDirection.owedByMe : DebtDirection.owedToMe;
+
+String debtDirectionToDb(DebtDirection d) =>
+    d == DebtDirection.owedByMe ? 'owed_by_me' : 'owed_to_me';
+
+class Debt {
+  const Debt({
+    required this.id,
+    required this.person,
+    required this.amount,
+    required this.direction,
+    required this.occurredOn,
+    this.dueOn,
+    this.note,
+    this.settledOn,
+  });
+
+  final int id;
+  final String person;
+  final Money amount;
+  final DebtDirection direction;
+
+  /// Local calendar dates, 'YYYY-MM-DD', for the same reason transactions
+  /// use them: a day should not move with a time zone.
+  final String occurredOn;
+  final String? dueOn;
+  final String? note;
+  final String? settledOn;
+
+  bool get isSettled => settledOn != null;
+
+  /// True once the day it was due has passed and it is still open.
+  bool isOverdue(DateTime today) {
+    final due = dueOn;
+    if (due == null || isSettled) return false;
+    return DateTime.parse(due).isBefore(DateTime(
+      today.year,
+      today.month,
+      today.day,
+    ));
+  }
+
+  factory Debt.fromRow(Map<String, Object?> r) => Debt(
+        id: r['id'] as int,
+        person: r['person'] as String,
+        amount: Money(r['amount_minor'] as int),
+        direction: debtDirectionFromDb(r['direction'] as String),
+        occurredOn: r['occurred_on'] as String,
+        dueOn: r['due_on'] as String?,
+        note: r['note'] as String?,
+        settledOn: r['settled_on'] as String?,
+      );
+}
+
+/// What is outstanding in each direction, and the difference between them.
+class DebtTotals {
+  const DebtTotals({required this.toMe, required this.byMe});
+
+  final Money toMe;
+  final Money byMe;
+
+  /// Positive when more is owed to you than you owe.
+  Money get net => Money(toMe.minor - byMe.minor);
+}
+
+/// A page in the info book. [kind] only picks the icon and groups the
+/// list; the body is free text, because the details worth keeping never
+/// fit the same set of fields twice.
+class InfoNote {
+  const InfoNote({
+    required this.id,
+    required this.title,
+    required this.kind,
+    required this.body,
+    required this.updatedAt,
+  });
+
+  final int id;
+  final String title;
+  final String kind;
+  final String body;
+  final DateTime updatedAt;
+
+  factory InfoNote.fromRow(Map<String, Object?> r) => InfoNote(
+        id: r['id'] as int,
+        title: r['title'] as String,
+        kind: r['kind'] as String,
+        body: r['body'] as String,
+        updatedAt:
+            DateTime.fromMillisecondsSinceEpoch(r['updated_at'] as int),
+      );
+}
+
+/// The kinds an info page can have, with the icon each one shows.
+const infoKinds = <String, String>{
+  'bank': 'bill',
+  'vehicle': 'travel',
+  'document': 'more',
+  'person': 'family',
+  'other': 'more',
+};
