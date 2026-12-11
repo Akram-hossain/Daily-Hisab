@@ -110,8 +110,12 @@ jobs:
           path: .ci-shell/build/web
           if-no-files-found: error
 
+      # enablement turns the Pages site on if it is off, so the deploy does
+      # not depend on anyone having set Source to GitHub Actions by hand.
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/master'
+        with:
+          enablement: true
 
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/master'
