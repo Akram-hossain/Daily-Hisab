@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/models.dart';
 import '../data/repo.dart';
-import '../export/csv_export.dart';
+import '../export/pdf_export.dart';
 import '../l10n/strings.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
@@ -253,8 +253,11 @@ class _InsightScreenState extends State<InsightScreen> {
                   children: [
                     Expanded(
                       child: PrimaryButton(
-                        label: l.t('exportCsv'),
-                        onTap: () => exportCsv(context, from: from, to: to),
+                        // The report tab is where the month is already
+                        // laid out; the button under it should hand you
+                        // that same thing on paper, not a spreadsheet.
+                        label: l.t('exportPdf'),
+                        onTap: () => exportPdf(context, from: from, to: to),
                       ),
                     ),
                   ],

@@ -1,21 +1,13 @@
-import 'dart:io';
-
 import 'package:daily_hisab/data/models.dart';
 import 'package:daily_hisab/export/pdf_export.dart';
 import 'package:daily_hisab/l10n/strings.dart';
-import 'package:flutter/services.dart' show ByteData;
 import 'package:flutter_test/flutter_test.dart';
 
 /// A statement is built from bytes to bytes, so the whole layout — fonts,
 /// table, page breaks — can be run here. A PDF that throws while being
 /// laid out would otherwise only show itself when someone taps Export.
 void main() {
-  late ByteData font;
-
-  setUpAll(() async {
-    final bytes = await File('fonts/NotoSansBengali.ttf').readAsBytes();
-    font = ByteData.sublistView(bytes);
-  });
+  TestWidgetsFlutterBinding.ensureInitialized();
 
   TxnView entry(int minor, TxnKind kind, String note) => TxnView(
         txn: Txn(
@@ -53,7 +45,6 @@ void main() {
         ],
         from: DateTime(2026, 12, 1),
         to: DateTime(2026, 12, 31),
-        fontData: font,
         madeOn: DateTime(2026, 12, 11),
       );
       expect(bytes.length, greaterThan(1000));
@@ -70,7 +61,6 @@ void main() {
       ],
       from: DateTime(2026, 12, 1),
       to: DateTime(2026, 12, 31),
-      fontData: font,
       madeOn: DateTime(2026, 12, 11),
     );
     expect(bytes.length, greaterThan(5000));

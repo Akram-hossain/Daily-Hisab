@@ -226,14 +226,16 @@ class _Home extends StatelessWidget {
             children: [
               Caption(l.t('todaysEntries'), small: true),
               const Spacer(),
-              Text(
-                l.t('viewAll'),
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                  color: c.accent,
+              // Nothing to view all of on an empty day.
+              if (d.recent.isNotEmpty)
+                Text(
+                  l.t('viewAll'),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: c.accent,
+                  ),
                 ),
-              ),
             ],
           ),
         ),

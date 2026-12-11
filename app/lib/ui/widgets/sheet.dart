@@ -68,14 +68,18 @@ class AppSheet extends StatelessWidget {
         top: topInset,
         bottom: MediaQuery.viewInsetsOf(context).bottom,
       ),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
+      child: ClipRSuperellipse(
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppRadius.sheet),
+        ),
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
+          filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
           child: Container(
             decoration: BoxDecoration(
               gradient: glossGradient(
-                c.panel.withValues(alpha: 0.92),
+                // Lighter than it was: the drawer is glass over the
+                // page, not a card laid on top of it.
+                c.panel.withValues(alpha: dark ? 0.76 : 0.84),
                 dark: dark,
                 lift: 1.3,
               ),

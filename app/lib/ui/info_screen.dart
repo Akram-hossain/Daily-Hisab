@@ -433,9 +433,11 @@ class _InfoField extends StatelessWidget {
           const SizedBox(height: 7),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: c.sunken,
-              borderRadius: BorderRadius.circular(16),
+              shape: RoundedSuperellipseBorder(
+                borderRadius: BorderRadius.circular(AppRadius.control),
+              ),
             ),
             child: TextField(
               controller: controller,

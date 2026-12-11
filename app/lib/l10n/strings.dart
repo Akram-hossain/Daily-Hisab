@@ -187,6 +187,7 @@ const Map<String, List<String>> _s = {
 
   'exportBackup': ['Export & backup', 'এক্সপোর্ট ও ব্যাকআপ'],
   'exportPdfRow': ['Make a report — PDF', 'রিপোর্ট তৈরি করুন — PDF'],
+  'exportPdf': ['Report — PDF', 'রিপোর্ট — PDF'],
   'exportPdfSub': [
     'This month: totals and where it went, by category',
     'এই মাসের মোট আয়-খরচ, আর কোন খাতে কত',
@@ -196,6 +197,7 @@ const Map<String, List<String>> _s = {
   'colCount': ['Count', 'সংখ্যা'],
   'colShare': ['Share', 'ভাগ'],
   'colTotal': ['Total', 'মোট'],
+  'otherCategories': ['Other', 'অন্যান্য'],
   'colDate': ['Date', 'তারিখ'],
   'colCategory': ['Category', 'খাত'],
   'colAccount': ['Account', 'মাধ্যম'],

@@ -187,7 +187,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 22),
+        // The footer is a closing line, not another row: it needs more
+        // air above it than the sections give each other.
+        const SizedBox(height: 38),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -1415,10 +1417,12 @@ class _DialPickerState extends State<_DialPicker> {
             Container(
               height: _extent,
               margin: const EdgeInsets.symmetric(horizontal: 54),
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: c.sunken2,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: c.fill.withValues(alpha: 0.55)),
+                shape: RoundedSuperellipseBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.control),
+                  side: BorderSide(color: c.fill.withValues(alpha: 0.55)),
+                ),
               ),
             ),
             ListWheelScrollView.useDelegate(

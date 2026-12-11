@@ -116,8 +116,18 @@ class AppTabBar extends StatelessWidget {
   /// sitting in it, so it has to know where the bar's top edge is.
   static const double tabHeight = 46;
 
+  /// The gap above the icons. It clears the notch: the bite reaches
+  /// [_notchRadius] + [_notchCentreY] below the bar's top edge and the
+  /// middle tab sits directly under it, so with the old 11 the debts
+  /// icon was pressed against the curve.
+  static const double _topInset = 21;
+
   static double heightOf(BuildContext context) =>
-      tabHeight + 11 + 13 + MediaQuery.paddingOf(context).bottom * 0.5 + 1;
+      tabHeight +
+      _topInset +
+      13 +
+      MediaQuery.paddingOf(context).bottom * 0.5 +
+      1;
 
   /// How far the add button's circle reaches past the bar's top edge,
   /// and how much wider than the button the bite out of the bar is. The
@@ -226,7 +236,7 @@ class AppTabBar extends StatelessWidget {
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   8,
-                  11,
+                  _topInset,
                   8,
                   13 + MediaQuery.paddingOf(context).bottom * 0.5,
                 ),

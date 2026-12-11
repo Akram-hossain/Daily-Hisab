@@ -6,15 +6,41 @@ import '../../l10n/strings.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
 
-/// A surface. No borders anywhere in this app: panels separate from the
-/// background by shadow in light mode and by a top edge light in dark.
+/// The corner radii the app uses, so a card and the sheet it opens from
+/// are not two different shapes.
+///
+/// They are drawn as superellipses — the curve iOS uses — rather than as
+/// circular corners. A circular corner meets the straight edge at a
+/// sudden change of curvature, which the eye reads as a flat spot; a
+/// superellipse eases into it, and at these sizes that is most of the
+/// difference between a shape that looks drawn and one that looks moulded.
+abstract final class AppRadius {
+  /// Cards and panels.
+  static const card = 26.0;
+
+  /// The top of a drawer.
+  static const sheet = 34.0;
+
+  /// Fields, tiles and anything you tap once.
+  static const control = 16.0;
+
+  /// Small marks: badges, swatches, the icons in a row.
+  static const badge = 13.0;
+}
+
+/// A surface: translucent, blurred, with a lit edge.
+///
+/// Everything the app puts content on comes through here, so the glass is
+/// one material rather than a look reapplied by hand in thirty places.
+/// What is behind it is blurred and tinted rather than covered, which is
+/// why the village artwork still reads faintly through a stack of cards.
 class Panel extends StatelessWidget {
   const Panel({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(22),
     this.margin = const EdgeInsets.fromLTRB(18, 18, 18, 0),
-    this.radius = 28,
+    this.radius = AppRadius.card,
     this.glass = false,
     this.sunken = false,
   });
@@ -24,7 +50,8 @@ class Panel extends StatelessWidget {
   final EdgeInsets margin;
   final double radius;
 
-  /// Lets the village artwork show through — used on the hero panels.
+  /// Clearer than the rest, for the hero panels: less tint, more of
+  /// what is behind it.
   final bool glass;
   final bool sunken;
 
@@ -32,38 +59,52 @@ class Panel extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final color = glass
+    final base = glass
         ? c.glass
         : sunken
             ? c.sunken
             : c.panel;
 
-    Widget surface = Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        boxShadow: glass || dark ? null : c.panelShadow,
-        // The gloss: a lit hairline along the top edge, then a sheen that
-        // falls away over the upper third. It is painted as a gradient
-        // rather than a one-sided border because BoxDecoration demands a
-        // uniform border whenever borderRadius is set, and a top-only one
-        // asserts at runtime.
-        gradient: glossGradient(color, dark: dark),
+    final shape = RoundedSuperellipseBorder(
+      borderRadius: BorderRadius.circular(radius),
+      // The lit edge. In the dark it is the only thing separating one
+      // sheet of glass from the next; in the light the shadow does that
+      // and the edge is just the highlight along the rim.
+      side: BorderSide(
+        color: Color.lerp(
+          c.hair,
+          Colors.white,
+          dark ? 0.16 : 0.5,
+        )!,
+        width: 0.8,
       ),
-      child: child,
     );
 
-    if (glass) {
-      surface = ClipRRect(
+    return Padding(
+      padding: margin,
+      child: ClipRSuperellipse(
         borderRadius: BorderRadius.circular(radius),
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: surface,
+          filter: ImageFilter.blur(
+            sigmaX: glass ? 22 : 16,
+            sigmaY: glass ? 22 : 16,
+          ),
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              shape: shape,
+              // Tinted, not painted: the alpha is what lets the blur
+              // behind it do the work.
+              gradient: glossGradient(
+                base.withValues(alpha: glass ? 0.5 : (dark ? 0.66 : 0.76)),
+                dark: dark,
+              ),
+              shadows: dark ? null : c.panelShadow,
+            ),
+            child: Padding(padding: padding, child: child),
+          ),
         ),
-      );
-    }
-
-    return Padding(padding: margin, child: surface);
+      ),
+    );
   }
 }
 

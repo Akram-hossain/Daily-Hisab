@@ -566,12 +566,17 @@ class _KeyState extends State<_Key> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 110),
           curve: Curves.easeOut,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            color: _down ? c.fill.withValues(alpha: 0.16) : Colors.transparent,
-            border: Border.all(
-              color: _down ? c.fill.withValues(alpha: 0.4) : Colors.transparent,
+          decoration: ShapeDecoration(
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(AppRadius.control + 2),
+              side: BorderSide(
+                color: _down
+                    ? c.fill.withValues(alpha: 0.4)
+                    : Colors.transparent,
+              ),
             ),
+            color:
+                _down ? c.fill.withValues(alpha: 0.16) : Colors.transparent,
           ),
           child: Center(
             child: AnimatedScale(

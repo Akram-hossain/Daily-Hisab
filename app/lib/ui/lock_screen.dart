@@ -361,9 +361,13 @@ class _PadKeyState extends State<_PadKey> {
           duration: const Duration(milliseconds: 110),
           width: 66,
           height: 50,
-          decoration: BoxDecoration(
-            color: _down ? c.fill.withValues(alpha: 0.16) : null,
-            borderRadius: BorderRadius.circular(16),
+          decoration: ShapeDecoration(
+            color: _down
+                ? c.fill.withValues(alpha: 0.16)
+                : Colors.transparent,
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(AppRadius.control),
+            ),
           ),
           child: Center(
             child: AnimatedScale(
@@ -418,10 +422,13 @@ class _RecoverySheet extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(
                       horizontal: 20, vertical: 16),
-                  decoration: BoxDecoration(
+                  decoration: ShapeDecoration(
                     color: c.sunken2,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: c.hair),
+                    shape: RoundedSuperellipseBorder(
+                      borderRadius:
+                          BorderRadius.circular(AppRadius.control),
+                      side: BorderSide(color: c.hair),
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
