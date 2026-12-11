@@ -235,7 +235,7 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Text(
-                          income ? '+$takaSign' : takaSign,
+                          income ? '+$moneySign' : moneySign,
                           style: AppText.keypadMoney.copyWith(
                             fontSize: 26,
                             letterSpacing: 0,

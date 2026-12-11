@@ -292,6 +292,28 @@ enum AccentChoice {
 }
 
 extension PaletteAccent on Palette {
+  /// A colour the user mixed themselves, worked into the palette the
+  /// same way one of the five is.
+  ///
+  /// The picked colour is used as given for the moon and the light
+  /// theme's text accent, but the dark theme's [fill] is the background
+  /// of a button with dark text on it, so it is pushed into a band where
+  /// that text still reads. Somebody will pick near-black, and the app
+  /// should bend rather than hand them an unreadable button.
+  Palette withCustomAccent(Color seed, Brightness brightness) {
+    final hsl = HSLColor.fromColor(seed);
+    if (brightness == Brightness.dark) {
+      final lit = hsl
+          .withLightness(hsl.lightness.clamp(0.52, 0.86))
+          .withSaturation(hsl.saturation.clamp(0.18, 1))
+          .toColor();
+      return copyWith(accent: lit, fill: lit, villageSun: lit);
+    }
+    final deep =
+        hsl.withLightness(hsl.lightness.clamp(0.18, 0.42)).toColor();
+    return copyWith(accent: deep, villageSun: seed);
+  }
+
   /// This palette recoloured around [accent]. Only the handful of fields
   /// that carry the accent move; everything structural stays put.
   Palette withAccent(AccentChoice accent, Brightness brightness) {

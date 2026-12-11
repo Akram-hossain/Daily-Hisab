@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 
 import '../data/models.dart';
@@ -13,20 +14,9 @@ import 'widgets/shell.dart';
 
 /// The icons a user can pick from. A fixed set beats a free icon search:
 /// every category still looks like it belongs to the same app.
-const pickableIcons = [
-  'bazar',
-  'food',
-  'travel',
-  'bill',
-  'health',
-  'education',
-  'family',
-  'rent',
-  'wage',
-  'biz',
-  'gift',
-  'more',
-];
+/// The picker's icons, straight from the one map that defines them, so
+/// adding an icon there is all it takes to be able to choose it.
+final pickableIcons = categoryIcons.keys.toList();
 
 const pickableColours = ['amber', 'jade', 'blue', 'lilac', 'grey'];
 
@@ -363,36 +353,55 @@ class _EditSheetState extends State<_EditSheet> {
                   padding: const EdgeInsets.fromLTRB(22, 20, 22, 0),
                   child: Caption(l.t('iconLabel'), small: true),
                 ),
+                // Two rows that run off to the right. Fifty-odd icons
+                // in one row would be a very long swipe; in a vertical
+                // grid they would push the colour and the save button
+                // off the sheet.
                 SizedBox(
-                  height: 60,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
-                    itemCount: pickableIcons.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 10),
-                    itemBuilder: (context, i) {
-                      final name = pickableIcons[i];
-                      final selected = name == _icon;
-                      return Pressable(
-                        onTap: () => setState(() => _icon = name),
-                        child: Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: selected ? c.panel : c.sunken2,
-                            border: selected
-                                ? Border.all(color: c.accent, width: 1.4)
-                                : null,
+                  height: 112,
+                  child: ScrollConfiguration(
+                    // So it can be dragged with a mouse as well as a
+                    // finger: on the web the default allows neither.
+                    behavior: ScrollConfiguration.of(context).copyWith(
+                      dragDevices: PointerDeviceKind.values.toSet(),
+                      scrollbars: false,
+                    ),
+                    child: GridView.builder(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(22, 12, 22, 12),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        mainAxisSpacing: 10,
+                        crossAxisSpacing: 10,
+                        mainAxisExtent: 44,
+                      ),
+                      itemCount: pickableIcons.length,
+                      itemBuilder: (context, i) {
+                        final name = pickableIcons[i];
+                        final selected = name == _icon;
+                        return Pressable(
+                          onTap: () => setState(() => _icon = name),
+                          child: Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: selected ? c.panel : c.sunken2,
+                              border: selected
+                                  ? Border.all(color: c.accent, width: 1.4)
+                                  : null,
+                            ),
+                            child: Icon(
+                              iconFor(name),
+                              size: 19,
+                              color: selected ? c.inkFor(_colour) : c.text4,
+                            ),
                           ),
-                          child: Icon(
-                            iconFor(name),
-                            size: 19,
-                            color: selected ? c.inkFor(_colour) : c.text4,
-                          ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
                 ),
                 Padding(

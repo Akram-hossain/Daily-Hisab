@@ -142,7 +142,7 @@ class _DebtSheetState extends State<_DebtSheet> {
                     onChanged: (_) => setState(() {}),
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    prefix: takaSign,
+                    prefix: moneySign,
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(22, 4, 22, 0),

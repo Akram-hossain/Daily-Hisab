@@ -14,6 +14,7 @@ import 'categories_screen.dart';
 import 'info_screen.dart';
 import 'limits_screen.dart';
 import 'lock_screen.dart';
+import 'widgets/money.dart';
 import 'widgets/panel.dart';
 import 'widgets/sheet.dart';
 import 'widgets/pressable.dart';
@@ -140,6 +141,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               _ThemeRow(settings: settings),
               _AccentRow(settings: settings),
+              _TextSizeRow(settings: settings),
               _PasscodeRow(onChanged: () => setState(() {})),
               _ValueRow(
                 title: l.t('monthStartsOn'),
@@ -150,7 +152,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               _ValueRow(
                 title: l.t('currency'),
-                value: l.isBn ? '৳ টাকা' : '৳ BDT',
+                value: settings.currency.label(l.isBn),
+                onTap: () => _pickCurrency(settings),
               ),
             ],
           ),
@@ -321,6 +324,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ],
     );
+  }
+
+  /// Which symbol the figures carry. The amounts themselves are never
+  /// touched — see [Currency].
+  Future<void> _pickCurrency(AppSettings settings) async {
+    final l = context.l;
+    final chosen = await showAppSheet<Currency>(
+      context,
+      builder: (sheet) => AppSheet(
+        title: l.t('currency'),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final money in Currency.values)
+                ListTile(
+                  leading: SizedBox(
+                    width: 30,
+                    child: Text(
+                      money.symbol,
+                      textAlign: TextAlign.center,
+                      style: AppText.money.copyWith(
+                        fontSize: 19,
+                        color: context.c.accent,
+                      ),
+                    ),
+                  ),
+                  title: Text(l.isBn ? money.nameBn : money.nameEn),
+                  subtitle: Text(money.code),
+                  trailing: settings.currency == money
+                      ? Icon(Icons.check, size: 18, color: context.c.accent)
+                      : null,
+                  onTap: () => Navigator.pop(sheet, money),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (chosen != null) await settings.setCurrency(chosen);
   }
 
   Future<void> _pickStartDay(int current) async {
@@ -779,6 +823,7 @@ class _AccentRow extends StatelessWidget {
               style: AppText.rowTitle.copyWith(color: c.text),
             ),
           ),
+          _MixedSwatch(settings: settings),
           for (final choice in AccentChoice.values)
             Padding(
               padding: const EdgeInsets.only(left: 10),
@@ -864,7 +909,22 @@ class _PasscodeRowState extends State<_PasscodeRow> {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
+
+    // And prove it. Taking the lock off is exactly the thing the lock
+    // is there to stop a stranger doing, so it asks for the passcode
+    // itself — a confirmation dialog anyone can tap through is not a
+    // lock.
+    final proved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (route) => LockScreen(
+          mode: LockMode.unlock,
+          onDone: () => Navigator.of(route).pop(true),
+        ),
+      ),
+    );
+    if (proved != true) return;
+
     await Lock.instance.removePasscode();
     await _refresh();
     widget.onChanged();
@@ -993,6 +1053,315 @@ extension on _SettingsScreenState {
           TextButton(
             onPressed: () => Navigator.pop(context, controller.text),
             child: Text(l.t('restoreRow')),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+/// The sixth swatch: whatever the user mixed, or an invitation to mix
+/// one. It sits with the five rather than hiding behind a separate row,
+/// because it is the same decision.
+class _MixedSwatch extends StatelessWidget {
+  const _MixedSwatch({required this.settings});
+
+  final AppSettings settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final mixed = settings.customAccent;
+    final on = mixed != null;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () async {
+        final picked = await showAppSheet<Color>(
+          context,
+          builder: (_) => _ColourSheet(initial: mixed ?? c.fill),
+        );
+        if (picked != null) await settings.setCustomAccent(picked);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        width: 26,
+        height: 26,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: on ? mixed : c.sunken2,
+          gradient: on
+              ? null
+              : const SweepGradient(
+                  colors: [
+                    Color(0xFFE2655F),
+                    Color(0xFFE5B65C),
+                    Color(0xFF5FD39B),
+                    Color(0xFF5BA8E8),
+                    Color(0xFFB07FE8),
+                    Color(0xFFE2655F),
+                  ],
+                ),
+          border: Border.all(
+            color: on ? c.text : c.hair,
+            width: on ? 2.5 : 1,
+          ),
+        ),
+        child: on
+            ? null
+            : Icon(Icons.add, size: 13, color: Colors.white.withValues(alpha: 0.9)),
+      ),
+    );
+  }
+}
+
+/// Three sliders rather than a colour wheel: a wheel wants a precise
+/// drag on a small glass surface, and this is a thing somebody sets once.
+/// Hue, richness, brightness — each is one word and one direction.
+class _ColourSheet extends StatefulWidget {
+  const _ColourSheet({required this.initial});
+
+  final Color initial;
+
+  @override
+  State<_ColourSheet> createState() => _ColourSheetState();
+}
+
+class _ColourSheetState extends State<_ColourSheet> {
+  late HSLColor _hsl = HSLColor.fromColor(widget.initial);
+
+  Color get _colour => _hsl.toColor();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final l = context.l;
+
+    return AppSheet(
+      title: l.t('pickColour'),
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 84,
+                  height: 84,
+                  decoration: BoxDecoration(
+                    color: _colour,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: c.hair),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _colour.withValues(alpha: 0.4),
+                        blurRadius: 26,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 22),
+              _Slide(
+                label: l.t('hue'),
+                value: _hsl.hue / 360,
+                track: const [
+                  Color(0xFFE2655F),
+                  Color(0xFFE5B65C),
+                  Color(0xFF9BD35F),
+                  Color(0xFF5FD39B),
+                  Color(0xFF5BA8E8),
+                  Color(0xFFB07FE8),
+                  Color(0xFFE2655F),
+                ],
+                onChanged: (v) =>
+                    setState(() => _hsl = _hsl.withHue(v * 360)),
+              ),
+              _Slide(
+                label: l.t('saturation'),
+                value: _hsl.saturation,
+                track: [
+                  _hsl.withSaturation(0).toColor(),
+                  _hsl.withSaturation(1).toColor(),
+                ],
+                onChanged: (v) =>
+                    setState(() => _hsl = _hsl.withSaturation(v)),
+              ),
+              _Slide(
+                label: l.t('lightness'),
+                value: _hsl.lightness,
+                track: [
+                  Colors.black,
+                  _hsl.withLightness(0.5).toColor(),
+                  Colors.white,
+                ],
+                onChanged: (v) => setState(
+                    () => _hsl = _hsl.withLightness(v.clamp(0.08, 0.95))),
+              ),
+              const SizedBox(height: 20),
+              PrimaryButton(
+                height: 52,
+                label: l.t('useColour'),
+                onTap: () => Navigator.of(context).pop(_colour),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A labelled slider on a painted track, so the track itself shows what
+/// moving it will do.
+class _Slide extends StatelessWidget {
+  const _Slide({
+    required this.label,
+    required this.value,
+    required this.track,
+    required this.onChanged,
+  });
+
+  final String label;
+  final double value;
+  final List<Color> track;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Caption(label, small: true),
+          const SizedBox(height: 8),
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                height: 14,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: track),
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(color: c.hair),
+                ),
+              ),
+              SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  trackHeight: 0,
+                  activeTrackColor: Colors.transparent,
+                  inactiveTrackColor: Colors.transparent,
+                  overlayShape: const RoundSliderOverlayShape(overlayRadius: 18),
+                  thumbShape:
+                      const RoundSliderThumbShape(enabledThumbRadius: 10),
+                  thumbColor: Colors.white,
+                ),
+                child: Slider(value: value, onChanged: onChanged),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// How big every word in the app is. The sample line under the slider
+/// is drawn at the chosen size, so the choice is visible before it is
+/// applied to everything.
+class _TextSizeRow extends StatelessWidget {
+  const _TextSizeRow({required this.settings});
+
+  final AppSettings settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final l = context.l;
+    final scale = settings.textScale;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: c.hair))),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.t('textSize'),
+                        style: AppText.rowTitle.copyWith(color: c.text)),
+                    const SizedBox(height: 2),
+                    Text(l.t('textSizeSub'),
+                        style: AppText.rowSub.copyWith(color: c.text4)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                l.digits('${(scale * 100).round()}%'),
+                style: AppText.money.copyWith(color: c.accent, fontSize: 14),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              Text('A', style: TextStyle(fontSize: 12, color: c.text4)),
+              Expanded(
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 3,
+                    activeTrackColor: c.fill,
+                    inactiveTrackColor: c.sunken2,
+                    thumbColor: c.fill,
+                    overlayShape:
+                        const RoundSliderOverlayShape(overlayRadius: 16),
+                    thumbShape:
+                        const RoundSliderThumbShape(enabledThumbRadius: 9),
+                  ),
+                  child: Slider(
+                    value: scale,
+                    min: 0.8,
+                    max: 1.4,
+                    // Twelve steps of five points: fine enough to find a
+                    // comfortable size, coarse enough to land on one.
+                    divisions: 12,
+                    onChanged: settings.setTextScale,
+                  ),
+                ),
+              ),
+              Text('A', style: TextStyle(fontSize: 21, color: c.text3)),
+            ],
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l.t('textSizeSample'),
+                  style: AppText.rowTitle.copyWith(color: c.text3),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (scale != 1)
+                Pressable(
+                  onTap: () => settings.setTextScale(1),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 10),
+                    child: Text(
+                      l.t('reset'),
+                      style: AppText.captionSmall.copyWith(color: c.accent),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ],
       ),

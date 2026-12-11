@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:flutter/services.dart'
+    show Clipboard, ClipboardData, HapticFeedback;
 
 import '../l10n/strings.dart';
 import '../security/lock.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'widgets/panel.dart';
+import 'widgets/pressable.dart';
 import 'widgets/shell.dart';
 import 'widgets/village_art.dart';
 
@@ -20,7 +22,17 @@ enum LockMode { unlock, create }
 /// keyboard. Four digits at least; longer if you want, since the same
 /// passcode also encrypts the backups that leave the phone.
 class LockScreen extends StatefulWidget {
-  const LockScreen({super.key, required this.mode, this.onDone});
+  const LockScreen({
+    super.key,
+    required this.mode,
+    this.onDone,
+    this.canCancel = true,
+  });
+
+  /// Whether there is a way out. The gate on a locked app has none —
+  /// that is what makes it a gate. Everywhere else the screen was
+  /// reached from somewhere, and can be left again.
+  final bool canCancel;
 
   final LockMode mode;
 
@@ -43,6 +55,10 @@ class _LockScreenState extends State<LockScreen> {
   static const _max = 12;
 
   bool get _confirming => widget.mode == LockMode.create && _first != null;
+
+  /// Whether the digits are shown instead of dots. Off by default, and
+  /// it never persists: the point of the dots is the person behind you.
+  bool _reveal = false;
 
   void _digit(String d) {
     if (_entry.length >= _max || _busy) return;
@@ -129,13 +145,51 @@ class _LockScreenState extends State<LockScreen> {
         child: SafeArea(
           child: Column(
             children: [
+              // A way out, but only when there is somewhere to go back
+              // to. Setting or changing a passcode is a thing you can
+              // change your mind about halfway through; the gate on a
+              // locked app is not, so it gets no button.
+              SizedBox(
+                height: 44,
+                child: widget.canCancel
+                    ? Align(
+                        alignment: Alignment.centerRight,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 16),
+                          child: RoundIconButton(
+                            icon: Icons.close,
+                            onTap: () => Navigator.of(context).maybePop(),
+                          ),
+                        ),
+                      )
+                    : null,
+              ),
               const Spacer(),
               const VillageArt(size: Size(180, 124)),
               const SizedBox(height: 26),
-              Text(
-                title,
-                style: AppText.display(AppText.sheetTitle, l.isBn)
-                    .copyWith(color: c.text),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    title,
+                    style: AppText.display(AppText.sheetTitle, l.isBn)
+                        .copyWith(color: c.text),
+                  ),
+                  const SizedBox(width: 6),
+                  Pressable(
+                    onTap: () => setState(() => _reveal = !_reveal),
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Icon(
+                        _reveal
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                        size: 19,
+                        color: _reveal ? c.accent : c.text4,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 10),
               SizedBox(
@@ -152,7 +206,7 @@ class _LockScreenState extends State<LockScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-              _Dots(count: _entry.length, max: _max),
+              _Dots(entry: _entry, max: _max, reveal: _reveal),
               const Spacer(),
               _Pad(
                 onDigit: _digit,
@@ -172,18 +226,36 @@ class _LockScreenState extends State<LockScreen> {
 /// One dot per digit typed, so the length is visible without the digits
 /// being visible.
 class _Dots extends StatelessWidget {
-  const _Dots({required this.count, required this.max});
+  const _Dots({required this.entry, required this.max, this.reveal = false});
 
-  final int count;
+  final String entry;
   final int max;
+
+  /// Show the digits themselves. Mistyping a passcode you cannot see and
+  /// being told only that it did not match is a bad few seconds, so the
+  /// eye above exists — but it is never on to begin with.
+  final bool reveal;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final l = context.l;
+
+    if (reveal && entry.isNotEmpty) {
+      return Text(
+        l.digits(entry),
+        style: AppText.bigMoney.copyWith(
+          color: c.text,
+          fontSize: 30,
+          letterSpacing: 7,
+        ),
+      );
+    }
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        for (var i = 0; i < count; i++)
+        for (var i = 0; i < entry.length; i++)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 5),
             child: AnimatedContainer(
@@ -194,7 +266,7 @@ class _Dots extends StatelessWidget {
               decoration: BoxDecoration(shape: BoxShape.circle, color: c.fill),
             ),
           ),
-        if (count == 0)
+        if (entry.isEmpty)
           Text('—', style: AppText.rowSub.copyWith(color: c.text5)),
       ],
     );
@@ -351,14 +423,43 @@ class _RecoverySheet extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: c.hair),
                   ),
-                  child: SelectableText(
-                    code,
-                    style: const TextStyle(
-                      fontFamily: 'HindSiliguri',
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 2.4,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: SelectableText(
+                          code,
+                          style: const TextStyle(
+                            fontFamily: 'HindSiliguri',
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 2.4,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      // Sixteen characters copied by hand is sixteen
+                      // chances to get one wrong.
+                      Builder(
+                        builder: (context) => Pressable(
+                          onTap: () async {
+                            final text = l.t('copied');
+                            final messenger = ScaffoldMessenger.of(context);
+                            await Clipboard.setData(
+                                ClipboardData(text: code));
+                            await HapticFeedback.selectionClick();
+                            messenger.showSnackBar(
+                              SnackBar(content: Text(text)),
+                            );
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(Icons.copy_rounded,
+                                size: 19, color: c.text3),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 28),

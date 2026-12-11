@@ -27,8 +27,10 @@ class DailyHisabApp extends StatelessWidget {
         return MaterialApp(
           title: 'Daily Hisab',
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.build(Brightness.light, settings.accent),
-          darkTheme: AppTheme.build(Brightness.dark, settings.accent),
+          theme: AppTheme.build(Brightness.light, settings.accent,
+              custom: settings.customAccent),
+          darkTheme: AppTheme.build(Brightness.dark, settings.accent,
+              custom: settings.customAccent),
           themeMode: settings.themeMode,
           locale: Locale(settings.lang == AppLang.bn ? 'bn' : 'en'),
           supportedLocales: const [Locale('en'), Locale('bn')],
@@ -37,9 +39,15 @@ class DailyHisabApp extends StatelessWidget {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          builder: (context, child) => Strings(
-            l: L(settings.lang),
-            child: child ?? const SizedBox.shrink(),
+          // One place to scale every word in the app, so the setting
+          // reaches text drawn inside dialogs and sheets too.
+          builder: (context, child) => MediaQuery.withClampedTextScaling(
+            minScaleFactor: settings.textScale,
+            maxScaleFactor: settings.textScale,
+            child: Strings(
+              l: L(settings.lang),
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
           home: const _Gate(),
         );
@@ -76,6 +84,7 @@ class _GateState extends State<_Gate> {
           if (!snap.data!) return const RootShell();
           return LockScreen(
             mode: LockMode.unlock,
+            canCancel: false,
             onDone: () => setState(() => _ask = Future.value(false)),
           );
         },

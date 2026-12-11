@@ -280,7 +280,7 @@ Future<Money?> _askAmount(
         controller: controller,
         autofocus: true,
         keyboardType: TextInputType.number,
-        decoration: const InputDecoration(prefixText: '$takaSign '),
+        decoration: InputDecoration(prefixText: '$moneySign '),
       ),
       actions: [
         TextButton(

@@ -137,6 +137,19 @@ const Map<String, List<String>> _s = {
   'byCategory': ['By category', 'খাত অনুযায়ী'],
   'addLimit': ['Add a limit', 'বাজেট যোগ করুন'],
   'clearDay': ['Clear', 'বাদ দিন'],
+  'customColour': ['Mix your own', 'নিজের রং'],
+  'pickColour': ['Pick a colour', 'রং বেছে নিন'],
+  'hue': ['Colour', 'রং'],
+  'saturation': ['Richness', 'গাঢ়তা'],
+  'lightness': ['Brightness', 'উজ্জ্বলতা'],
+  'useColour': ['Use this colour', 'এই রং ব্যবহার করুন'],
+  'textSize': ['Text size', 'লেখার আকার'],
+  'textSizeSub': [
+    'Makes every word in the app bigger or smaller',
+    'অ্যাপের সব লেখা বড় বা ছোট হবে'
+  ],
+  'textSizeSample': ['The quick brown fox', 'আজকের হিসাব লিখে রাখুন'],
+  'reset': ['Reset', 'আগের মতো'],
   'pickDay': ['Pick a day', 'দিন বেছে নিন'],
   'carryForward': ['Carry unspent forward', 'বাকি টাকা পরের মাসে'],
   'onTrack': ['On track', 'ঠিক আছে'],
@@ -147,7 +160,7 @@ const Map<String, List<String>> _s = {
   'noLimits': ['No limits set yet', 'এখনো কোনো বাজেট নেই'],
   'monthlyTarget': ['Monthly target', 'মাসিক বাজেট'],
   'setTarget': ['Set the target', 'বাজেট ঠিক করুন'],
-  'save': ['Save', 'সেভ করুন'],
+  'save': ['Save', 'সংরক্ষণ করুন'],
 
   'exportBackup': ['Export & backup', 'এক্সপোর্ট ও ব্যাকআপ'],
   'exportPdfRow': ['Make a report — PDF', 'রিপোর্ট তৈরি করুন — PDF'],
@@ -185,7 +198,7 @@ const Map<String, List<String>> _s = {
     'Warning: everything on this phone is erased first',
     'সাবধান: এই ফোনের বর্তমান সব তথ্য মুছে যাবে'
   ],
-  'backupNow': ['Save as .json', '.json হিসেবে সেভ করুন'],
+  'backupNow': ['Save as .json', '.json ফাইল সংরক্ষণ করুন'],
   'lastBackup': ['Last backup', 'শেষ ব্যাকআপ'],
   'neverBackedUp': ['Never backed up', 'কখনো ব্যাকআপ হয়নি'],
   'entriesOnPhone': ['live only on this phone', 'হিসাব শুধু এই ফোনেই আছে'],
@@ -197,9 +210,9 @@ const Map<String, List<String>> _s = {
   'monthStartsOn': ['Month starts on', 'মাস শুরু হয়'],
   'dayN': ['Day', 'তারিখ'],
   'appearance': ['Theme', 'থিম'],
-  'lightMode': ['Light', 'আলো'],
-  'darkMode': ['Dark', 'অন্ধকার'],
-  'systemMode': ['System', 'ফোন অনুযায়ী'],
+  'lightMode': ['Light', 'লাইট'],
+  'darkMode': ['Dark', 'ডার্ক'],
+  'systemMode': ['Default', 'ডিফল্ট'],
   'madeBy': ['Made with', 'ভালোবেসে বানিয়েছেন'],
   'madeByName': ['by Akram Hossain', 'আকরাম হোসেন'],
   'fullyOffline': [
@@ -238,12 +251,11 @@ const Map<String, List<String>> _s = {
   'passcodeMismatch': ['The two did not match.', 'দুটো মেলেনি।'],
   'recoveryTitle': ['Write this down', 'এটা লিখে রাখুন'],
   'recoveryBody': [
-    'This code is the only way in if you forget your passcode. It is not '
-        'stored anywhere you can read it, so it cannot be shown again.',
-    'পাসকোড ভুলে গেলে এই কোডই একমাত্র উপায়। এটা এমনভাবে রাখা হয় যে আর '
-        'দেখানো যাবে না।',
+    'This code is the only way in if you forget your passcode. '
+        'You will not be able to see it after this.',
+    'পাসকোড ভুলে গেলে এই কোডই একমাত্র উপায়। এর পর এটি আর দেখতে পাবেন না।',
   ],
-  'savedIt': ['I have written it down', 'লিখে রেখেছি'],
+  'savedIt': ['OK', 'ঠিক আছে'],
   'setPasscode': ['Set a passcode', 'পাসকোড দিন'],
   'changePasscode': ['Change passcode', 'পাসকোড বদলান'],
   'removePasscode': ['Remove passcode', 'পাসকোড তুলে দিন'],
