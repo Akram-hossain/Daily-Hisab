@@ -137,6 +137,29 @@ const Map<String, List<String>> _s = {
   'byCategory': ['By category', 'খাত অনুযায়ী'],
   'addLimit': ['Add a limit', 'বাজেট যোগ করুন'],
   'clearDay': ['Clear', 'বাদ দিন'],
+  'profileData': ['Profile & data', 'প্রোফাইল ও ডেটা'],
+  'resetRow': ['Reset', 'রিসেট করুন'],
+  'resetSub': [
+    'Clears every entry, debt and note. Your categories, budgets and settings stay.',
+    'সব হিসাব, ধার ও তথ্য মুছে যাবে। খাত, বাজেট আর সেটিংস যেমন আছে তেমনই থাকবে।'
+  ],
+  'resetQ': ['Clear all records?', 'সব হিসাব মুছে ফেলবেন?'],
+  'resetBody': [
+    'Every entry, debt and note goes. This cannot be undone — take a backup first if you are not sure.',
+    'সব হিসাব, ধার আর তথ্য চলে যাবে। এটা আর ফেরানো যাবে না — নিশ্চিত না হলে আগে ব্যাকআপ নিন।'
+  ],
+  'resetDone': ['Records cleared', 'সব হিসাব মুছে গেছে'],
+  'deleteRow': ['Delete everything', 'সব ডিলিট করুন'],
+  'deleteSub': [
+    'Back to a fresh install — records, categories, passcode, all of it',
+    'একদম নতুন অ্যাপের মতো — হিসাব, খাত, পাসকোড, সবকিছু'
+  ],
+  'deleteQ': ['Delete everything?', 'সবকিছু ডিলিট করবেন?'],
+  'deleteBody': [
+    'Records, categories, budgets, your passcode and every setting. The app returns to how it was on the first day. This cannot be undone.',
+    'হিসাব, খাত, বাজেট, পাসকোড আর সব সেটিংস। অ্যাপটা প্রথম দিনের মতো হয়ে যাবে। এটা আর ফেরানো যাবে না।'
+  ],
+  'deleteDone': ['Everything deleted', 'সবকিছু ডিলিট হয়েছে'],
   'customColour': ['Mix your own', 'নিজের রং'],
   'pickColour': ['Pick a colour', 'রং বেছে নিন'],
   'hue': ['Colour', 'রং'],

@@ -27,10 +27,28 @@ class _LedgerScreenState extends State<LedgerScreen> {
   /// 3rd", a question you ask occasionally and then stop asking.
   DateTime? _day;
   final _controller = TextEditingController();
+  final _focus = FocusNode();
+
+  /// True while the search field has the keyboard. The day filter and
+  /// the kind chips fold away to the right so the field can have the
+  /// whole line — searching is a thing you do with both hands and all
+  /// your attention, and the chips are not part of it.
+  bool _searching = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (_focus.hasFocus != _searching) {
+        setState(() => _searching = _focus.hasFocus);
+      }
+    });
+  }
 
   @override
   void dispose() {
     _controller.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -105,6 +123,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                             Expanded(
                               child: TextField(
                                 controller: _controller,
+                                focusNode: _focus,
                                 onChanged: (v) =>
                                     setState(() => _query = v),
                                 style:
@@ -118,20 +137,61 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                 ),
                               ),
                             ),
+                            // Only while searching, and only once there
+                            // is something to clear.
+                            if (_searching || _query.isNotEmpty)
+                              Pressable(
+                                onTap: () {
+                                  _controller.clear();
+                                  setState(() => _query = '');
+                                  _focus.unfocus();
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.all(5),
+                                  child: Icon(Icons.close_rounded,
+                                      size: 17, color: c.text4),
+                                ),
+                              ),
                           ],
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    _DayButton(
-                      day: _day,
-                      onPick: _pickDay,
-                      onClear: () => setState(() => _day = null),
-                    ),
-                    const SizedBox(width: 8),
-                    _KindSegment(
-                      kind: _kind,
-                      onChange: (k) => setState(() => _kind = k),
+                    // Folds away to the right when the field takes focus.
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 1, end: _searching ? 0 : 1),
+                      duration: const Duration(milliseconds: 280),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, t, child) => ClipRect(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          widthFactor: t,
+                          child: Opacity(
+                            // Gone from view before it is gone from the
+                            // layout, so nothing is half-drawn and
+                            // squeezed on the way out.
+                            opacity: Curves.easeOut.transform(
+                              (t * 1.6).clamp(0.0, 1.0),
+                            ),
+                            child: child,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SizedBox(width: 8),
+                          _DayButton(
+                            day: _day,
+                            onPick: _pickDay,
+                            onClear: () => setState(() => _day = null),
+                          ),
+                          const SizedBox(width: 8),
+                          _KindSegment(
+                            kind: _kind,
+                            onChange: (k) => setState(() => _kind = k),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),

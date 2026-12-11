@@ -78,6 +78,29 @@ class AppSettings extends ChangeNotifier {
     await p.setInt(_kCustomAccent, value.toARGB32());
   }
 
+  /// Back to how the app shipped. Only the keys this class owns are
+  /// touched — the lock keeps its own, and clears them itself.
+  Future<void> reset() async {
+    lang = AppLang.en;
+    themeMode = ThemeMode.system;
+    accent = AccentChoice.sand;
+    customAccent = null;
+    textScale = 1;
+    currency = Currency.bdt;
+    notifyListeners();
+    final p = await SharedPreferences.getInstance();
+    for (final key in const [
+      _kLang,
+      _kTheme,
+      _kAccent,
+      _kCustomAccent,
+      _kTextScale,
+      _kCurrency,
+    ]) {
+      await p.remove(key);
+    }
+  }
+
   Future<void> setCurrency(Currency value) async {
     if (currency == value) return;
     currency = value;

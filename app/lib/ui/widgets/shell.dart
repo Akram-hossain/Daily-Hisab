@@ -119,63 +119,175 @@ class AppTabBar extends StatelessWidget {
   static double heightOf(BuildContext context) =>
       tabHeight + 11 + 13 + MediaQuery.paddingOf(context).bottom * 0.5 + 1;
 
+  /// How far the add button's circle reaches past the bar's top edge,
+  /// and how much wider than the button the bite out of the bar is. The
+  /// button is 56 across and dips 12 into the bar — see app.dart, which
+  /// places it from [heightOf].
+  static const double _notchRadius = 34;
+  static const double _notchCentreY = -16;
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final l = context.l;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final items = [
-      (Icons.home_outlined, Icons.home, l.t('today')),
-      (Icons.receipt_long_outlined, Icons.receipt_long, l.t('ledger')),
-      (Icons.handshake_outlined, Icons.handshake, l.t('debts')),
-      (Icons.bar_chart_outlined, Icons.bar_chart, l.t('insight')),
-      (Icons.settings_outlined, Icons.settings, l.t('settings')),
+      (Icons.cottage_outlined, Icons.cottage_rounded, l.t('today')),
+      (Icons.auto_stories_outlined, Icons.auto_stories_rounded, l.t('ledger')),
+      (Icons.handshake_outlined, Icons.handshake_rounded, l.t('debts')),
+      (Icons.insights_outlined, Icons.insights_rounded, l.t('insight')),
+      (Icons.tune_outlined, Icons.tune_rounded, l.t('settings')),
     ];
+
+    final height = heightOf(context);
 
     // Every tab gets the same width. The add button used to take a slot in
     // the middle of the row, which worked while there were four tabs and
     // left three on one side and two on the other once there were five.
-    // It floats above the bar now, so the row is only ever tabs.
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: Container(
-          decoration: BoxDecoration(
-            // Glass, then gloss: the blur behind it softens whatever
-            // scrolls under, and this is the light lying on top.
-            gradient: glossGradient(
-              c.bar.withValues(alpha: 0.72),
-              dark: Theme.of(context).brightness == Brightness.dark,
-              lift: 1.6,
-            ),
-            border: Border(
-              top: BorderSide(color: Color.lerp(c.hair, Colors.white, 0.25)!),
-            ),
-          ),
-          padding: EdgeInsets.fromLTRB(
-            8,
-            11,
-            8,
-            13 + MediaQuery.paddingOf(context).bottom * 0.5,
-          ),
-          child: SizedBox(
-            height: tabHeight,
-            child: Row(
-              children: [
-                for (var i = 0; i < items.length; i++)
-                  Expanded(
-                    child: _Tab(
-                      item: items[i],
-                      selected: i == index,
-                      onTap: () => onSelect(i),
-                    ),
+    // It floats above the bar now, so the row is only ever tabs — and the
+    // bar curves away from it rather than running straight underneath.
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width = box.maxWidth;
+        final notch = Rect.fromCircle(
+          center: Offset(width / 2, _notchCentreY),
+          radius: _notchRadius,
+        );
+        final outline = const CircularNotchedRectangle()
+            .getOuterPath(Offset.zero & Size(width, height), notch);
+
+        return SizedBox(
+          height: height,
+          child: Stack(
+            children: [
+              ClipPath(
+                clipper: _BarShape(outline),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // Glass, then gloss: the blur behind it softens
+                      // whatever scrolls under, and these are the light
+                      // lying on top.
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: glossGradient(
+                            c.bar.withValues(alpha: 0.72),
+                            dark: dark,
+                            lift: 1.6,
+                          ),
+                        ),
+                      ),
+                      // A broad sheen across the middle and a tighter one
+                      // riding the top edge: water reads as wet because
+                      // the light on it is in two layers, a soft one in
+                      // the body and a sharp one at the surface.
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            center: const Alignment(0, -1.1),
+                            radius: 1.25,
+                            colors: [
+                              Colors.white.withValues(alpha: dark ? 0.1 : 0.5),
+                              Colors.white.withValues(alpha: 0),
+                            ],
+                            stops: const [0, 0.75],
+                          ),
+                        ),
+                      ),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.white
+                                  .withValues(alpha: dark ? 0.14 : 0.45),
+                              Colors.white.withValues(alpha: 0),
+                            ],
+                            stops: const [0, 0.09],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-              ],
-            ),
+                ),
+              ),
+              // The hairline follows the bite, which a Border cannot do.
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _BarEdge(
+                    outline,
+                    Color.lerp(c.hair, Colors.white, dark ? 0.25 : 0.55)!,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  8,
+                  11,
+                  8,
+                  13 + MediaQuery.paddingOf(context).bottom * 0.5,
+                ),
+                child: SizedBox(
+                  height: tabHeight,
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < items.length; i++)
+                        Expanded(
+                          child: _Tab(
+                            item: items[i],
+                            selected: i == index,
+                            onTap: () => onSelect(i),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
+}
+
+/// Clips the bar to its notched outline.
+class _BarShape extends CustomClipper<Path> {
+  const _BarShape(this.outline);
+
+  final Path outline;
+
+  @override
+  Path getClip(Size size) => outline;
+
+  @override
+  bool shouldReclip(_BarShape old) => old.outline != outline;
+}
+
+/// Draws the top edge, bite included.
+class _BarEdge extends CustomPainter {
+  const _BarEdge(this.outline, this.colour);
+
+  final Path outline;
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawPath(
+      outline,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = colour,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BarEdge old) =>
+      old.outline != outline || old.colour != colour;
 }
 
 class _Tab extends StatelessWidget {

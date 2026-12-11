@@ -52,6 +52,10 @@ sed -i.bak \
   -e 's|content="daily_hisab"|content="Daily Hisab"|g' \
   -e 's|content="A new Flutter project."|content="Your daily expenses and income, kept on your own device."|' \
   -e 's|href="icons/Icon-192.png"|href="icons/apple-touch-icon.png"|' \
+  -e 's|<meta name="apple-mobile-web-app-title" content="Daily Hisab">|&\
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F3F7">\
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0A0B0D">\
+  <style>html,body{margin:0;padding:0;background:#0A0B0D;overscroll-behavior:none}@media(prefers-color-scheme:light){html,body{background:#F2F3F7}}</style>|' \
   web/index.html
 rm -f web/index.html.bak
 

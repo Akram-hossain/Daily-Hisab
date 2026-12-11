@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
@@ -155,6 +156,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: l.t('currency'),
                 value: settings.currency.label(l.isBn),
                 onTap: () => _pickCurrency(settings),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        Caption(l.t('profileData')),
+        const SizedBox(height: 10),
+        Panel(
+          margin: EdgeInsets.zero,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: Column(
+            children: [
+              _Row(
+                glyph: Icons.restart_alt,
+                title: l.t('resetRow'),
+                subtitle: l.t('resetSub'),
+                first: true,
+                busy: _busy == 'reset',
+                onTap: _busy != null ? null : _resetRecords,
+              ),
+              _Row(
+                glyph: Icons.delete_forever_outlined,
+                title: l.t('deleteRow'),
+                subtitle: l.t('deleteSub'),
+                danger: true,
+                busy: _busy == 'delete',
+                onTap: _busy != null ? null : _deleteEverything,
               ),
             ],
           ),
@@ -336,6 +364,76 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// Which symbol the figures carry. The amounts themselves are never
   /// touched — see [Currency].
+  /// Clears the records. Asks once, plainly, and says what survives.
+  Future<void> _resetRecords() async {
+    final l = context.l;
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await _confirmDanger(
+      title: l.t('resetQ'),
+      body: l.t('resetBody'),
+      confirm: l.t('resetRow'),
+    );
+    if (ok != true) return;
+    await _run('reset', resetRecords);
+    messenger.showSnackBar(SnackBar(content: Text(l.t('resetDone'))));
+  }
+
+  /// Wipes the lot. Asks, and then — if a passcode is set — asks for it,
+  /// on the same reasoning as taking the passcode off: the stranger
+  /// holding your unlocked phone should not be able to do this either.
+  Future<void> _deleteEverything() async {
+    final l = context.l;
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await _confirmDanger(
+      title: l.t('deleteQ'),
+      body: l.t('deleteBody'),
+      confirm: l.t('deleteRow'),
+    );
+    if (ok != true || !mounted) return;
+
+    if (await Lock.instance.isSet()) {
+      if (!mounted) return;
+      final proved = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (route) => LockScreen(
+            mode: LockMode.unlock,
+            onDone: () => Navigator.of(route).pop(true),
+          ),
+        ),
+      );
+      if (proved != true) return;
+    }
+
+    await _run('delete', deleteEverything);
+    messenger.showSnackBar(SnackBar(content: Text(l.t('deleteDone'))));
+  }
+
+  Future<bool?> _confirmDanger({
+    required String title,
+    required String body,
+    required String confirm,
+  }) {
+    final l = context.l;
+    final c = context.c;
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.t('cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(confirm, style: TextStyle(color: c.coral)),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _pickCurrency(AppSettings settings) async {
     final l = context.l;
     final chosen = await showAppSheet<Currency>(
@@ -380,17 +478,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context,
       builder: (context) => AppSheet(
         title: context.l.t('monthStartsOn'),
-        child: SizedBox(
-          height: 300,
-          child: ListView.builder(
-            itemCount: 28,
-            padding: const EdgeInsets.only(top: 6, bottom: 12),
-            itemBuilder: (context, i) => ListTile(
-              title: Text(context.l.digits('${i + 1}')),
-              selected: i + 1 == current,
-              onTap: () => Navigator.pop(context, i + 1),
-            ),
-          ),
+        child: _DialPicker(
+          count: 28,
+          current: current,
+          label: (n) => context.l.digits('$n'),
+          onPick: (n) => Navigator.pop(context, n),
         ),
       ),
     );
@@ -452,7 +544,12 @@ class _Row extends StatelessWidget {
     this.onTap,
     this.first = false,
     this.busy = false,
+    this.danger = false,
   });
+
+  /// Marks a row that destroys something, so it is read as a warning
+  /// before it is read as an option.
+  final bool danger;
 
   /// A settings row names an action, so it gets the icon for that action.
   /// These used to borrow the category pictograms, which is how exporting
@@ -487,14 +584,20 @@ class _Row extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: c.sunken2,
               ),
-              child: Icon(glyph, size: 17, color: c.text2),
+              child: Icon(glyph,
+                  size: 17, color: danger ? c.coral : c.text2),
             ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: AppText.rowTitle),
+                  Text(
+                    title,
+                    style: danger
+                        ? AppText.rowTitle.copyWith(color: c.coral)
+                        : AppText.rowTitle,
+                  ),
                   const SizedBox(height: 3),
                   Text(
                     subtitle,
@@ -1204,14 +1307,24 @@ class _TextSizeRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
+              // An icon, not a word: it sits beside a sample line whose
+              // size is the thing being demonstrated, and a label there
+              // grows with it and crowds the row.
               if (scale != 1)
                 Pressable(
                   onTap: () => settings.setTextScale(1),
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 10),
-                    child: Text(
-                      l.t('reset'),
-                      style: AppText.captionSmall.copyWith(color: c.accent),
+                  child: Tooltip(
+                    message: l.t('reset'),
+                    child: Container(
+                      margin: const EdgeInsets.only(left: 10),
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: c.fill.withValues(alpha: 0.14),
+                      ),
+                      child: Icon(Icons.restart_alt_rounded,
+                          size: 17, color: c.accent),
                     ),
                   ),
                 ),
@@ -1246,4 +1359,131 @@ String _backupAge(L l, DateTime? last) {
       .t('backedUpAgo')
       .replaceFirst('{n}', l.digits('$n'))
       .replaceFirst('{unit}', l.t(unit));
+}
+
+
+/// A single number per row, boxed and centred, turning under a fixed
+/// window — the dial on a meter rather than a list of options.
+///
+/// A plain ListView of left-aligned ListTiles made choosing the 14th of
+/// the month feel like picking from a menu of twenty-eight things. There
+/// is only one value here and it only goes up or down, so it reads
+/// better as one number you turn to.
+class _DialPicker extends StatefulWidget {
+  const _DialPicker({
+    required this.count,
+    required this.current,
+    required this.label,
+    required this.onPick,
+  });
+
+  final int count;
+  final int current;
+  final String Function(int) label;
+  final ValueChanged<int> onPick;
+
+  @override
+  State<_DialPicker> createState() => _DialPickerState();
+}
+
+class _DialPickerState extends State<_DialPicker> {
+  static const _extent = 54.0;
+
+  late final FixedExtentScrollController _wheel =
+      FixedExtentScrollController(initialItem: widget.current - 1);
+  late int _shown = widget.current;
+
+  @override
+  void dispose() {
+    _wheel.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: 200,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+            // The window the numbers turn behind.
+            Container(
+              height: _extent,
+              margin: const EdgeInsets.symmetric(horizontal: 54),
+              decoration: BoxDecoration(
+                color: c.sunken2,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: c.fill.withValues(alpha: 0.55)),
+              ),
+            ),
+            ListWheelScrollView.useDelegate(
+              controller: _wheel,
+              itemExtent: _extent,
+              // Flat, not curled: a meter's digits stay the same size as
+              // they come round, and anything else reads as a drum.
+              perspective: 0.0001,
+              diameterRatio: 100,
+              physics: const FixedExtentScrollPhysics(),
+              onSelectedItemChanged: (i) {
+                HapticFeedback.selectionClick();
+                setState(() => _shown = i + 1);
+              },
+              childDelegate: ListWheelChildBuilderDelegate(
+                childCount: widget.count,
+                builder: (context, i) {
+                  final n = i + 1;
+                  final on = n == _shown;
+                  return Center(
+                    child: AnimatedDefaultTextStyle(
+                      duration: const Duration(milliseconds: 160),
+                      style: AppText.money.copyWith(
+                        fontSize: on ? 21 : 17,
+                        color: on ? c.text : c.text5,
+                      ),
+                      child: Text(widget.label(n)),
+                    ),
+                  );
+                },
+              ),
+            ),
+            // Fades top and bottom, so numbers arrive and leave rather
+            // than being cut off by the edge of the sheet.
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        c.panel,
+                        c.panel.withValues(alpha: 0),
+                        c.panel.withValues(alpha: 0),
+                        c.panel,
+                      ],
+                      stops: const [0, 0.3, 0.7, 1],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 14, 22, 22),
+          child: PrimaryButton(
+            height: 50,
+            label: context.l.t('save'),
+            onTap: () => widget.onPick(_shown),
+          ),
+        ),
+      ],
+    );
+  }
 }

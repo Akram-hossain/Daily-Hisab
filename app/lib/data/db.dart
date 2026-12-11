@@ -231,6 +231,10 @@ class Db {
     await batch.commit(noResult: true);
   }
 
+  /// Seeds a database that has just been emptied — the same defaults a
+  /// fresh install gets. Settings calls this after a full delete.
+  static Future<void> seedDefaults(Database db) => _seed(db);
+
   static Future<void> _seed(Database db) async {
     await _writeCategories(db);
 

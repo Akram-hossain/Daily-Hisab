@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../data/db.dart';
+import '../app_state.dart';
 import '../data/repo.dart';
 import '../security/lock.dart';
 import 'file_out.dart';
@@ -267,4 +268,38 @@ Future<void> showRestoreDialog(
     ),
   );
   if (ok == true) onConfirm();
+}
+
+/// Throws away the records and leaves the app set up: the categories you
+/// made, the accounts, the budgets you wrote and every preference stay.
+///
+/// This is the one people actually want when they say "start fresh" — a
+/// clean ledger, not a clean install.
+Future<void> resetRecords() async {
+  final db = await Db.instance.database;
+  await db.transaction((txn) async {
+    for (final t in const ['transactions', 'debts', 'notes']) {
+      await txn.delete(t);
+    }
+    await txn.delete('settings', where: 'key = ?', whereArgs: ['last_backup_at']);
+  });
+  await Repo.instance.load();
+  Repo.instance.bump();
+}
+
+/// Back to a phone that has never run the app: every row, the default
+/// categories and accounts put back, the passcode gone and appearance
+/// returned to how it shipped.
+Future<void> deleteEverything() async {
+  final db = await Db.instance.database;
+  await db.transaction((txn) async {
+    for (final t in _tables.reversed) {
+      await txn.delete(t);
+    }
+  });
+  await Db.seedDefaults(db);
+  await Lock.instance.removePasscode();
+  await AppSettings.instance.reset();
+  await Repo.instance.load();
+  Repo.instance.bump();
 }
