@@ -47,7 +47,6 @@ class _DebtScreenState extends State<DebtScreen> {
               ScreenHeader(
                 caption: l.t('debts').toUpperCase(),
                 title: l.t('debts'),
-                showSettings: true,
                 trailing: RoundIconButton(
                   icon: Icons.add,
                   onTap: () => showDebtSheet(context),

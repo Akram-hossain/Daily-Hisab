@@ -10,7 +10,11 @@ import 'widgets/panel.dart';
 import 'widgets/shell.dart';
 
 class LimitsScreen extends StatefulWidget {
-  const LimitsScreen({super.key});
+  const LimitsScreen({super.key, this.embedded = false});
+
+  /// Inside a Settings pane rather than a tab of its own: no big title,
+  /// just the month and the button that sets the target.
+  final bool embedded;
 
   @override
   State<LimitsScreen> createState() => _LimitsScreenState();
@@ -50,22 +54,31 @@ class _LimitsScreenState extends State<LimitsScreen> {
               : Money(target.minor - totals.expense.minor);
 
           return ListView(
-            padding: const EdgeInsets.only(bottom: 20),
+            padding:
+                EdgeInsets.only(bottom: widget.embedded ? 110 : 20),
             children: [
-              ScreenHeader(
-                caption: '${l.month(start.month)} · '
-                    '${l.digits('${daysLeft < 0 ? 0 : daysLeft}')} '
-                    '${l.isBn ? 'দিন বাকি' : 'days left'}',
-                title: l.t('limits'),
-                showSettings: true,
-                trailing: RoundIconButton(
-                  icon: Icons.edit_outlined,
-                  onTap: () => _editTarget(target, start),
+              if (widget.embedded)
+                _PaneBar(
+                  caption: '${l.month(start.month)} · '
+                      '${l.digits('${daysLeft < 0 ? 0 : daysLeft}')} '
+                      '${l.isBn ? 'দিন বাকি' : 'days left'}',
+                  onEdit: () => _editTarget(target, start),
+                )
+              else
+                ScreenHeader(
+                  caption: '${l.month(start.month)} · '
+                      '${l.digits('${daysLeft < 0 ? 0 : daysLeft}')} '
+                      '${l.isBn ? 'দিন বাকি' : 'days left'}',
+                  title: l.t('limits'),
+                  trailing: RoundIconButton(
+                    icon: Icons.edit_outlined,
+                    onTap: () => _editTarget(target, start),
+                  ),
                 ),
-              ),
               Panel(
                 glass: true,
-                margin: const EdgeInsets.fromLTRB(18, 28, 18, 0),
+                margin: EdgeInsets.fromLTRB(
+                    18, widget.embedded ? 4 : 28, 18, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -407,4 +420,24 @@ class _LimitRow extends StatelessWidget {
         ? '${l.t('onTrack')} — $left ${l.t('left')}'
         : '${l.t('onTrack')} — $left left';
   }
+}
+
+/// The slim header a pane gets in place of a screen's big title: the
+/// month on the left, the one action on the right.
+class _PaneBar extends StatelessWidget {
+  const _PaneBar({required this.caption, required this.onEdit});
+
+  final String caption;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(22, 16, 18, 0),
+        child: Row(
+          children: [
+            Expanded(child: Caption(caption, small: true)),
+            RoundIconButton(icon: Icons.edit_outlined, onTap: onEdit),
+          ],
+        ),
+      );
 }

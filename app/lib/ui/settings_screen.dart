@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'categories_screen.dart';
 import 'info_screen.dart';
+import 'limits_screen.dart';
 import 'widgets/panel.dart';
 import 'widgets/pressable.dart';
 import 'widgets/shell.dart';
@@ -47,239 +48,255 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return (count, last, Repo.instance.monthStartDay);
   }
 
+  /// Which pane is showing. Settings grew past the point where one long
+  /// scroll was findable: a dozen rows, four export actions, the category
+  /// list and now budgets. Four panes, each short enough to see whole.
+  int _tab = 0;
+
   @override
   Widget build(BuildContext context) {
+    final l = context.l;
+
+    return AnimatedBuilder(
+      animation: Repo.instance,
+      builder: (context, _) => FutureBuilder<(int, DateTime?, int)>(
+        future: _load(),
+        builder: (context, snap) {
+          final count = snap.data?.$1 ?? 0;
+          final last = snap.data?.$2;
+          final startDay = snap.data?.$3 ?? 1;
+
+          return Column(
+            children: [
+              ScreenHeader(
+                caption: '${l.t('app')} · ${l.t('version')} '
+                    '${l.digits('1.0')}',
+                title: l.t('settings'),
+              ),
+              _Tabs(
+                index: _tab,
+                onSelect: (i) => setState(() => _tab = i),
+                labels: [
+                  l.t('general'),
+                  l.t('categories'),
+                  l.t('limits'),
+                  l.t('exportTab'),
+                ],
+              ),
+              // IndexedStack rather than a switch: each pane keeps its
+              // scroll position and its open state when you come back to
+              // it, which a rebuilt child would lose.
+              Expanded(
+                child: IndexedStack(
+                  index: _tab,
+                  children: [
+                    _general(context, startDay),
+                    const CategoriesScreen(embedded: true),
+                    const LimitsScreen(embedded: true),
+                    _export(context, count, last),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _general(BuildContext context, int startDay) {
     final c = context.c;
     final l = context.l;
     final settings = AppSettings.instance;
 
-    return Scaffold(
-      body: VillageScaffold(
-        child: SafeArea(
-          bottom: false,
-          child: AnimatedBuilder(
-            animation: Repo.instance,
-            builder: (context, _) => FutureBuilder<(int, DateTime?, int)>(
-              future: _load(),
-              builder: (context, snap) {
-                final count = snap.data?.$1 ?? 0;
-                final last = snap.data?.$2;
-                final startDay = snap.data?.$3 ?? 1;
+    return ListView(
+      padding: const EdgeInsets.only(top: 18, bottom: 110),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          child: Column(
+            children: [
+              _Row(
+                first: true,
+                glyph: Icons.menu_book_outlined,
+                title: l.t('infoBook'),
+                subtitle: l.t('infoBookSub'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const InfoScreen(),
+                  ),
+                ),
+              ),
+              _ToggleRow(
+                title: l.t('language'),
+                left: 'English',
+                right: 'বাংলা',
+                rightSelected: l.isBn,
+                onSelect: (right) =>
+                    settings.setLang(right ? AppLang.bn : AppLang.en),
+              ),
+              _ThemeRow(settings: settings),
+              _AccentRow(settings: settings),
+              _ValueRow(
+                title: l.t('monthStartsOn'),
+                value: l.isBn
+                    ? '${l.digits('$startDay')} ${l.t('dayN')}'
+                    : '${l.t('dayN')} ${l.digits('$startDay')}',
+                onTap: () => _pickStartDay(startDay),
+              ),
+              _ValueRow(
+                title: l.t('currency'),
+                value: l.isBn ? '৳ টাকা' : '৳ BDT',
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.lock_outline, size: 12, color: c.text5),
+            const SizedBox(width: 7),
+            Flexible(
+              child: Text(
+                l.t('fullyOffline').toUpperCase(),
+                textAlign: TextAlign.center,
+                style: AppText.captionSmall.copyWith(color: c.text5),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        const _MadeBy(),
+      ],
+    );
+  }
 
-                return ListView(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  children: [
-                    ScreenHeader(
-                      caption: '${l.t('app')} · ${l.t('version')} '
-                          '${l.digits('1.0')}',
-                      title: l.t('settings'),
-                      trailing: RoundIconButton(
-                        icon: Icons.close,
-                        onTap: () => Navigator.of(context).maybePop(),
-                      ),
+  Widget _export(BuildContext context, int count, DateTime? last) {
+    final c = context.c;
+    final l = context.l;
+
+    return ListView(
+      padding: const EdgeInsets.only(top: 18, bottom: 110),
+      children: [
+        Panel(
+          glass: true,
+          margin: const EdgeInsets.fromLTRB(18, 0, 18, 0),
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: c.amber.withValues(alpha: 0.16),
                     ),
-                    Panel(
-                      glass: true,
-                      margin: const EdgeInsets.fromLTRB(18, 28, 18, 0),
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: c.amber.withValues(alpha: 0.16),
-                                ),
-                                child: Icon(
-                                  last == null
-                                      ? Icons.shield_outlined
-                                      : Icons.verified_outlined,
-                                  size: 19,
-                                  color: c.amber,
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      last == null
-                                          ? l.t('neverBackedUp')
-                                          : '${l.t('lastBackup')} '
-                                              '${l.shortDate(last)}',
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '${l.digits('$count')} '
-                                      '${l.t('entriesOnPhone')}',
-                                      style: AppText.rowSub
-                                          .copyWith(color: c.text3),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
-                          PrimaryButton(
-                            height: 46,
-                            label: _busy == 'backup'
-                                ? l.t('preparing')
-                                : l.t('backupNow'),
-                            icon: Icons.ios_share,
-                            busy: _busy == 'backup',
-                            onTap: _busy != null
-                                ? null
-                                : () => _run('backup', () async {
-                                      await shareBackup();
-                                      await markBackedUp();
-                                    }),
-                          ),
-                        ],
-                      ),
+                    child: Icon(
+                      last == null
+                          ? Icons.shield_outlined
+                          : Icons.verified_outlined,
+                      size: 19,
+                      color: c.amber,
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(22, 15, 22, 8),
-                      child: Caption(l.t('exportBackup'), small: true),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 22),
-                      child: Column(
-                        children: [
-                          _Row(
-                            first: true,
-                            glyph: Icons.picture_as_pdf_outlined,
-                            title: l.t('exportPdfRow'),
-                            subtitle: l.t('exportPdfSub'),
-                            busy: _busy == 'pdf',
-                            onTap: () => _run('pdf', () async {
-                              final start = startOfMonth(DateTime.now(),
-                                  Repo.instance.monthStartDay);
-                              if (!mounted) return;
-                              await exportPdf(context,
-                                  from: start, to: endOfMonthWindow(start));
-                            }),
-                          ),
-                          _Row(
-                            glyph: Icons.table_chart_outlined,
-                            title: l.t('exportCsvRow'),
-                            subtitle: l.t('exportCsvSub'),
-                            busy: _busy == 'csv',
-                            onTap: () => _run('csv', () async {
-                              final start = startOfMonth(DateTime.now(),
-                                  Repo.instance.monthStartDay);
-                              if (!mounted) return;
-                              await exportCsv(context,
-                                  from: start, to: endOfMonthWindow(start));
-                            }),
-                          ),
-                          _Row(
-                            glyph: Icons.inventory_2_outlined,
-                            title: l.t('backupRow'),
-                            subtitle: l.t('backupSub'),
-                            busy: _busy == 'backup',
-                            onTap: () => _run('backup', () async {
-                              await shareBackup();
-                              await markBackedUp();
-                            }),
-                          ),
-                          _Row(
-                            glyph: Icons.settings_backup_restore,
-                            title: l.t('restoreRow'),
-                            subtitle: l.t('restoreSub'),
-                            busy: _busy == 'restore',
-                            onTap: () => _run('restore', _restore),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(22, 15, 22, 8),
-                      child: Caption(l.t('preferences'), small: true),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 22),
-                      child: Column(
-                        children: [
-                          _Row(
-                            first: true,
-                            glyph: Icons.menu_book_outlined,
-                            title: l.t('infoBook'),
-                            subtitle: l.t('infoBookSub'),
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const InfoScreen(),
-                              ),
-                            ),
-                          ),
-                          _Row(
-                            glyph: Icons.category_outlined,
-                            title: l.t('categories'),
-                            subtitle: l.t('categoriesSub'),
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const CategoriesScreen(),
-                              ),
-                            ),
-                          ),
-                          _ToggleRow(
-                            title: l.t('language'),
-                            left: 'English',
-                            right: 'বাংলা',
-                            rightSelected: l.isBn,
-                            onSelect: (right) => settings
-                                .setLang(right ? AppLang.bn : AppLang.en),
-                          ),
-                          _ThemeRow(settings: settings),
-                          _ValueRow(
-                            title: l.t('monthStartsOn'),
-                            value: l.isBn
-                                ? '${l.digits('$startDay')} ${l.t('dayN')}'
-                                : '${l.t('dayN')} ${l.digits('$startDay')}',
-                            onTap: () => _pickStartDay(startDay),
-                          ),
-                          _ValueRow(
-                            title: l.t('currency'),
-                            value: l.isBn ? '৳ টাকা' : '৳ BDT',
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.lock_outline, size: 12, color: c.text5),
-                        const SizedBox(width: 7),
-                        Flexible(
-                          child: Text(
-                            l.t('fullyOffline').toUpperCase(),
-                            textAlign: TextAlign.center,
-                            style:
-                                AppText.captionSmall.copyWith(color: c.text5),
+                        Text(
+                          last == null
+                              ? l.t('neverBackedUp')
+                              : '${l.t('lastBackup')} ${l.shortDate(last)}',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
                           ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${l.digits('$count')} ${l.t('entriesOnPhone')}',
+                          style: AppText.rowSub.copyWith(color: c.text3),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 2),
-                    const _MadeBy(),
-                  ],
-                );
-              },
-            ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              PrimaryButton(
+                height: 46,
+                label: _busy == 'backup'
+                    ? l.t('preparing')
+                    : l.t('backupNow'),
+                icon: Icons.ios_share,
+                busy: _busy == 'backup',
+                onTap: _busy != null
+                    ? null
+                    : () => _run('backup', () async {
+                          await shareBackup();
+                          await markBackedUp();
+                        }),
+              ),
+            ],
           ),
         ),
-      ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          child: Column(
+            children: [
+              _Row(
+                first: true,
+                glyph: Icons.picture_as_pdf_outlined,
+                title: l.t('exportPdfRow'),
+                subtitle: l.t('exportPdfSub'),
+                busy: _busy == 'pdf',
+                onTap: () => _run('pdf', () async {
+                  final start = startOfMonth(
+                      DateTime.now(), Repo.instance.monthStartDay);
+                  if (!mounted) return;
+                  await exportPdf(context,
+                      from: start, to: endOfMonthWindow(start));
+                }),
+              ),
+              _Row(
+                glyph: Icons.table_chart_outlined,
+                title: l.t('exportCsvRow'),
+                subtitle: l.t('exportCsvSub'),
+                busy: _busy == 'csv',
+                onTap: () => _run('csv', () async {
+                  final start = startOfMonth(
+                      DateTime.now(), Repo.instance.monthStartDay);
+                  if (!mounted) return;
+                  await exportCsv(context,
+                      from: start, to: endOfMonthWindow(start));
+                }),
+              ),
+              _Row(
+                glyph: Icons.inventory_2_outlined,
+                title: l.t('backupRow'),
+                subtitle: l.t('backupSub'),
+                busy: _busy == 'backup',
+                onTap: () => _run('backup', () async {
+                  await shareBackup();
+                  await markBackedUp();
+                }),
+              ),
+              _Row(
+                glyph: Icons.settings_backup_restore,
+                title: l.t('restoreRow'),
+                subtitle: l.t('restoreSub'),
+                busy: _busy == 'restore',
+                onTap: () => _run('restore', _restore),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -629,6 +646,133 @@ class _MadeBy extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The pane picker at the top of Settings. A pill that slides rather than
+/// four buttons that light up: the movement is what tells you the panes
+/// are one row and not four separate places.
+class _Tabs extends StatelessWidget {
+  const _Tabs({
+    required this.index,
+    required this.onSelect,
+    required this.labels,
+  });
+
+  final int index;
+  final ValueChanged<int> onSelect;
+  final List<String> labels;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 0),
+      child: Container(
+        height: 40,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: c.sunken2,
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final w = box.maxWidth / labels.length;
+            return Stack(
+              children: [
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  left: w * index,
+                  top: 0,
+                  bottom: 0,
+                  width: w,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: c.fill,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                  ),
+                ),
+                Row(
+                  children: [
+                    for (var i = 0; i < labels.length; i++)
+                      Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => onSelect(i),
+                          child: Center(
+                            child: Text(
+                              labels[i],
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: 'HindSiliguri',
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: i == index ? c.onFill : c.text3,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// The accent picker: five swatches, the chosen one ringed.
+class _AccentRow extends StatelessWidget {
+  const _AccentRow({required this.settings});
+
+  final AppSettings settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: c.hair))),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              context.l.t('themeColour'),
+              style: AppText.rowTitle.copyWith(color: c.text),
+            ),
+          ),
+          for (final choice in AccentChoice.values)
+            Padding(
+              padding: const EdgeInsets.only(left: 10),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => settings.setAccent(choice),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: dark ? choice.dark : choice.light,
+                    border: Border.all(
+                      color: settings.accent == choice ? c.text : c.hair,
+                      width: settings.accent == choice ? 2.5 : 1,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

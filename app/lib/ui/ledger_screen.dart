@@ -62,7 +62,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 caption: '${l.month(now.month)} · '
                     '${l.digits('$count')} ${l.isBn ? 'হিসাব' : 'entries'}',
                 title: l.t('ledger'),
-                showSettings: true,
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 28, 18, 0),

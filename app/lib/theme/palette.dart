@@ -203,9 +203,49 @@ class Palette extends ThemeExtension<Palette> {
         return inkGrey;
     }
   }
-
+  /// Only the fields the accent moves are nameable. The rest of a
+  /// palette is structure — surfaces, text ramps, hairlines — and nothing
+  /// in the app has any business changing those one at a time.
   @override
-  Palette copyWith() => this;
+  Palette copyWith({Color? accent, Color? fill, Color? villageSun}) =>
+      Palette(
+        base: base,
+        panel: panel,
+        sunken: sunken,
+        sunken2: sunken2,
+        bar: bar,
+        behind: behind,
+        text: text,
+        textBright: textBright,
+        text2: text2,
+        text3: text3,
+        text4: text4,
+        text5: text5,
+        accent: accent ?? this.accent,
+        fill: fill ?? this.fill,
+        onFill: onFill,
+        jade: jade,
+        amber: amber,
+        coral: coral,
+        hair: hair,
+        faint: faint,
+        tintAmber: tintAmber,
+        tintJade: tintJade,
+        tintBlue: tintBlue,
+        tintLilac: tintLilac,
+        tintGrey: tintGrey,
+        inkAmber: inkAmber,
+        inkJade: inkJade,
+        inkBlue: inkBlue,
+        inkLilac: inkLilac,
+        inkGrey: inkGrey,
+        villageInk: villageInk,
+        villageWater: villageWater,
+        villageSun: villageSun ?? this.villageSun,
+        villageOpacity: villageOpacity,
+        glass: glass,
+        panelShadow: panelShadow,
+      );
 
   @override
   Palette lerp(ThemeExtension<Palette>? other, double t) {
@@ -216,4 +256,52 @@ class Palette extends ThemeExtension<Palette> {
 
 extension PaletteOf on BuildContext {
   Palette get c => Theme.of(this).extension<Palette>()!;
+}
+
+/// The one colour the user gets to choose.
+///
+/// In the dark theme it is the solid fill as well as the accent — the add
+/// button, the primary buttons, the active tab — so picking one changes
+/// the character of the whole app. In the light theme the fill stays near
+/// black on purpose: it is what gives that theme its contrast, and a pale
+/// accent behind white text would not survive it. There the choice shows
+/// in the accent and in the sun over the village.
+enum AccentChoice {
+  sand(Color(0xFFD9BE7E), Color(0xFF8A6A2A), Color(0xFFE8A93C)),
+  jade(Color(0xFF4FD8A6), Color(0xFF0A6A50), Color(0xFF3FBF8F)),
+  sky(Color(0xFF7FC4F5), Color(0xFF1D5E8C), Color(0xFF4FA8E0)),
+  rose(Color(0xFFF2A3A3), Color(0xFF9C3B46), Color(0xFFE07A7A)),
+  violet(Color(0xFFC2ABF0), Color(0xFF5B3FA0), Color(0xFF9B7FE0));
+
+  const AccentChoice(this.dark, this.light, this.sun);
+
+  /// Light enough to carry dark text on it: used as both fill and accent
+  /// in the dark theme.
+  final Color dark;
+
+  /// Dark enough to read as text and hairlines on a pale page.
+  final Color light;
+
+  /// The sun in the village drawing, in the light theme.
+  final Color sun;
+
+  static AccentChoice fromName(String? name) => values.firstWhere(
+        (a) => a.name == name,
+        orElse: () => AccentChoice.sand,
+      );
+}
+
+extension PaletteAccent on Palette {
+  /// This palette recoloured around [accent]. Only the handful of fields
+  /// that carry the accent move; everything structural stays put.
+  Palette withAccent(AccentChoice accent, Brightness brightness) {
+    if (brightness == Brightness.dark) {
+      return copyWith(
+        accent: accent.dark,
+        fill: accent.dark,
+        villageSun: accent.dark,
+      );
+    }
+    return copyWith(accent: accent.light, villageSun: accent.sun);
+  }
 }

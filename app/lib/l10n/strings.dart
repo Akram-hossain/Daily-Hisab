@@ -211,6 +211,11 @@ const Map<String, List<String>> _s = {
   'addCategory': ['Add a category', 'নতুন খাত'],
   'addIncomeSource': ['Add an income source', 'নতুন উৎস'],
   'editCategory': ['Edit', 'এডিট'],
+  'general': ['General', 'সাধারণ'],
+  // Short enough for a quarter of the tab strip; the section heading
+  // inside the pane still says the long version.
+  'exportTab': ['Export', 'এক্সপোর্ট'],
+  'themeColour': ['Theme colour', 'থিমের রং'],
   'nameLabel': ['Name', 'নাম'],
   'iconLabel': ['Icon', 'আইকন'],
   'colourLabel': ['Colour', 'রং'],

@@ -10,7 +10,7 @@ import 'ui/debt_screen.dart';
 import 'ui/home_screen.dart';
 import 'ui/insight_screen.dart';
 import 'ui/ledger_screen.dart';
-import 'ui/limits_screen.dart';
+import 'ui/settings_screen.dart';
 import 'ui/widgets/shell.dart';
 
 class DailyHisabApp extends StatelessWidget {
@@ -25,8 +25,8 @@ class DailyHisabApp extends StatelessWidget {
         return MaterialApp(
           title: 'Daily Hisab',
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.build(Brightness.light),
-          darkTheme: AppTheme.build(Brightness.dark),
+          theme: AppTheme.build(Brightness.light, settings.accent),
+          darkTheme: AppTheme.build(Brightness.dark, settings.accent),
           themeMode: settings.themeMode,
           locale: Locale(settings.lang == AppLang.bn ? 'bn' : 'en'),
           supportedLocales: const [Locale('en'), Locale('bn')],
@@ -74,7 +74,7 @@ class _RootShellState extends State<RootShell> {
                         LedgerScreen(),
                         DebtScreen(),
                         InsightScreen(),
-                        LimitsScreen(),
+                        SettingsScreen(),
                       ],
                     ),
                   ),
@@ -90,15 +90,22 @@ class _RootShellState extends State<RootShell> {
             Positioned(
               left: 0,
               right: 0,
-              bottom: AppTabBar.heightOf(context) + 14,
+              bottom: AppTabBar.heightOf(context) - 12,
               child: Center(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
+                    // Two shadows: a dark one that cuts the button out of
+                    // the bar behind it, and the accent glow over that.
                     boxShadow: [
                       BoxShadow(
-                        color: context.c.fill.withValues(alpha: 0.33),
-                        blurRadius: 20,
+                        color: context.c.behind.withValues(alpha: 0.55),
+                        blurRadius: 14,
+                        spreadRadius: 2,
+                      ),
+                      BoxShadow(
+                        color: context.c.fill.withValues(alpha: 0.38),
+                        blurRadius: 22,
                         spreadRadius: 1,
                       ),
                     ],

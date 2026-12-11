@@ -2,8 +2,6 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
-import '../settings_screen.dart';
-
 import 'panel.dart';
 
 import '../../l10n/strings.dart';
@@ -18,20 +16,13 @@ class ScreenHeader extends StatelessWidget {
     required this.caption,
     required this.title,
     this.trailing,
-    this.showSettings = false,
   });
 
   final String caption;
   final String title;
   final Widget? trailing;
 
-  /// Settings used to hang off the header of one screen, Today, so from
-  /// any other tab you had to go back there first to reach it. Every tab
-  /// screen passes this instead, and the gear sits at the end of the row
-  /// whether or not the screen has an action of its own. Pushed pages
-  /// leave it off: they have a close button, and settings is one tap
-  /// behind them.
-  final bool showSettings;
+
 
   @override
   Widget build(BuildContext context) {
@@ -61,17 +52,7 @@ class ScreenHeader extends StatelessWidget {
             ),
           ),
           if (trailing != null) trailing!,
-          if (showSettings) ...[
-            if (trailing != null) const SizedBox(width: 10),
-            RoundIconButton(
-              icon: Icons.settings_outlined,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const SettingsScreen(),
-                ),
-              ),
-            ),
-          ],
+
         ],
       ),
     );
@@ -147,7 +128,7 @@ class AppTabBar extends StatelessWidget {
       (Icons.receipt_long_outlined, Icons.receipt_long, l.t('ledger')),
       (Icons.handshake_outlined, Icons.handshake, l.t('debts')),
       (Icons.bar_chart_outlined, Icons.bar_chart, l.t('insight')),
-      (Icons.adjust_outlined, Icons.adjust, l.t('limits')),
+      (Icons.settings_outlined, Icons.settings, l.t('settings')),
     ];
 
     // Every tab gets the same width. The add button used to take a slot in
@@ -291,9 +272,12 @@ class _AddButtonState extends State<AddButton> {
                     c.fill.withValues(alpha: lit ? 0.5 : 0.34),
                   ],
                 ),
+                // A heavy ring. The button sits just above the bar now
+                // and is see-through, so a hairline let it dissolve into
+                // whatever scrolled under it; this holds its edge.
                 border: Border.all(
-                  color: c.fill.withValues(alpha: lit ? 1 : 0.75),
-                  width: lit ? 1.4 : 1,
+                  color: c.fill.withValues(alpha: lit ? 1 : 0.92),
+                  width: lit ? 3.4 : 2.8,
                 ),
               ),
               child: Stack(

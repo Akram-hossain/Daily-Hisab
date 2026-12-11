@@ -145,8 +145,9 @@ const kSheetMotion = AnimationStyle(
 );
 
 class AppTheme {
-  static ThemeData build(Brightness brightness) {
-    final p = brightness == Brightness.dark ? Palette.dark : Palette.light;
+  static ThemeData build(Brightness brightness, AccentChoice accent) {
+    final p = (brightness == Brightness.dark ? Palette.dark : Palette.light)
+        .withAccent(accent, brightness);
     final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,

@@ -45,9 +45,21 @@ class _InfoScreenState extends State<InfoScreen> {
                 ScreenHeader(
                   caption: l.t('settings').toUpperCase(),
                   title: l.t('infoBook'),
-                  trailing: RoundIconButton(
-                    icon: Icons.add,
-                    onTap: () => showInfoSheet(context),
+                  // There was no way off this page at all: it is pushed,
+                  // and the only button was Add.
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      RoundIconButton(
+                        icon: Icons.add,
+                        onTap: () => showInfoSheet(context),
+                      ),
+                      const SizedBox(width: 10),
+                      RoundIconButton(
+                        icon: Icons.close,
+                        onTap: () => Navigator.of(context).maybePop(),
+                      ),
+                    ],
                   ),
                 ),
                 Expanded(

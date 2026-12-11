@@ -30,19 +30,20 @@ const pickableIcons = [
 const pickableColours = ['amber', 'jade', 'blue', 'lilac', 'grey'];
 
 class CategoriesScreen extends StatelessWidget {
-  const CategoriesScreen({super.key});
+  const CategoriesScreen({super.key, this.embedded = false});
+
+  /// Inside a Settings pane rather than pushed on its own. It then draws
+  /// no header and no background of its own — the pane it sits in has
+  /// both already.
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l;
 
-    return Scaffold(
-      body: VillageScaffold(
-        child: SafeArea(
-          bottom: false,
-          child: AnimatedBuilder(
-            animation: Repo.instance,
-            builder: (context, _) =>
+    final body = AnimatedBuilder(
+      animation: Repo.instance,
+      builder: (context, _) =>
                 FutureBuilder<(List<Category>, List<Category>)>(
               future: _load(),
               builder: (context, snap) {
@@ -50,18 +51,20 @@ class CategoriesScreen extends StatelessWidget {
                 final income = snap.data?.$2 ?? const <Category>[];
 
                 return ListView(
-                  padding: const EdgeInsets.only(bottom: 30),
+                  padding: EdgeInsets.only(bottom: embedded ? 110 : 30),
                   children: [
-                    ScreenHeader(
-                      caption: l.t('settings'),
-                      title: l.t('categories'),
-                      trailing: RoundIconButton(
-                        icon: Icons.close,
-                        onTap: () => Navigator.of(context).maybePop(),
+                    if (!embedded)
+                      ScreenHeader(
+                        caption: l.t('settings'),
+                        title: l.t('categories'),
+                        trailing: RoundIconButton(
+                          icon: Icons.close,
+                          onTap: () => Navigator.of(context).maybePop(),
+                        ),
                       ),
-                    ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(22, 22, 22, 0),
+                      padding:
+                          EdgeInsets.fromLTRB(22, embedded ? 18 : 22, 22, 0),
                       child: Text(
                         l.t('categoriesSub'),
                         style: AppText.body.copyWith(color: context.c.text3),
@@ -83,8 +86,12 @@ class CategoriesScreen extends StatelessWidget {
                 );
               },
             ),
-          ),
-        ),
+    );
+
+    if (embedded) return body;
+    return Scaffold(
+      body: VillageScaffold(
+        child: SafeArea(bottom: false, child: body),
       ),
     );
   }

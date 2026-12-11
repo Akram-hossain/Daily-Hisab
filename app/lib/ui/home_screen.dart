@@ -120,7 +120,6 @@ class _Home extends StatelessWidget {
         ScreenHeader(
           caption: l.longDate(d.today),
           title: l.t('today'),
-          showSettings: true,
         ),
         Panel(
           glass: true,
@@ -496,7 +495,6 @@ class _Empty extends StatelessWidget {
         ScreenHeader(
           caption: l.longDate(data.today),
           title: l.t('today'),
-          showSettings: true,
         ),
         Expanded(
           child: Padding(
