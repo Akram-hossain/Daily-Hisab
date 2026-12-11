@@ -6,9 +6,15 @@ import 'palette.dart';
 /// Titles are heavy (w700) and tightly tracked; small labels stay quiet at
 /// w600 with wide tracking, which is what makes the titles read as titles.
 class AppText {
+  /// Weight for the bundled variable font, which does not follow
+  /// `fontWeight` on its own.
+  static const _bold = [FontVariation('wght', 700)];
+  static const _semi = [FontVariation('wght', 600)];
+
   static const title = TextStyle(
     fontSize: 33,
     fontWeight: FontWeight.w700,
+    fontVariations: _bold,
     letterSpacing: -1.15,
     height: 1.1,
   );
@@ -16,12 +22,14 @@ class AppText {
   static const sheetTitle = TextStyle(
     fontSize: 21,
     fontWeight: FontWeight.w700,
+    fontVariations: _bold,
     letterSpacing: -0.63,
   );
 
   static const bigMoney = TextStyle(
     fontSize: 48,
     fontWeight: FontWeight.w700,
+    fontVariations: _bold,
     letterSpacing: -2.4,
     height: 1,
     fontFeatures: [FontFeature.tabularFigures()],
@@ -30,6 +38,7 @@ class AppText {
   static const keypadMoney = TextStyle(
     fontSize: 58,
     fontWeight: FontWeight.w700,
+    fontVariations: _bold,
     letterSpacing: -3.2,
     height: 1,
     fontFeatures: [FontFeature.tabularFigures()],
@@ -44,12 +53,14 @@ class AppText {
   static const caption = TextStyle(
     fontSize: 10,
     fontWeight: FontWeight.w600,
+    fontVariations: _semi,
     letterSpacing: 1.6,
   );
 
   static const captionSmall = TextStyle(
     fontSize: 9.5,
     fontWeight: FontWeight.w600,
+    fontVariations: _semi,
     letterSpacing: 1.5,
   );
 
@@ -64,6 +75,10 @@ class AppTheme {
     final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
+      // Latin keeps the platform's own font; anything it has no glyph for
+      // — every Bengali letter, and ৳ — comes from the bundled Noto. The
+      // fallback is what keeps the app readable with no network.
+      fontFamilyFallback: const ['NotoSansBengali'],
       scaffoldBackgroundColor: p.base,
       colorScheme: ColorScheme.fromSeed(
         seedColor: p.accent,

@@ -1,9 +1,7 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -15,7 +13,7 @@ const _tables = ['categories', 'accounts', 'transactions', 'budgets', 'settings'
 /// A .hisab file is JSON: a manifest plus every row of every table.
 /// Shipping the raw .db would tie a backup to one SQLite version; this
 /// restores into any future schema the migrations can reach.
-Future<File> writeBackupFile() async {
+Future<({String name, String json})> buildBackup() async {
   final db = await Db.instance.database;
   final data = <String, Object?>{};
   for (final t in _tables) {
@@ -33,19 +31,26 @@ Future<File> writeBackupFile() async {
     'data': data,
   };
 
-  final dir = await getTemporaryDirectory();
   final stamp = DateTime.now().toIso8601String().substring(0, 10);
-  final file = File('${dir.path}/daily-hisab-$stamp.hisab');
-  await file.writeAsString(const JsonEncoder.withIndent('  ').convert(payload));
-  return file;
+  return (
+    name: 'daily-hisab-$stamp.hisab',
+    json: const JsonEncoder.withIndent('  ').convert(payload),
+  );
 }
 
 Future<void> shareBackup() async {
-  final file = await writeBackupFile();
+  final backup = await buildBackup();
   await SharePlus.instance.share(
     ShareParams(
-      files: [XFile(file.path)],
-      subject: file.uri.pathSegments.last,
+      files: [
+        XFile.fromData(
+          utf8.encode(backup.json),
+          mimeType: 'application/json',
+          name: backup.name,
+        ),
+      ],
+      fileNameOverrides: [backup.name],
+      subject: backup.name,
     ),
   );
 }

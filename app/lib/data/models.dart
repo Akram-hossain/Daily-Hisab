@@ -112,11 +112,13 @@ class TxnView {
   const TxnView({
     required this.txn,
     required this.category,
+    required this.accountKey,
     required this.accountName,
   });
 
   final Txn txn;
   final Category category;
+  final String? accountKey;
   final String? accountName;
 }
 

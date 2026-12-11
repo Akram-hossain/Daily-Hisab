@@ -1,7 +1,6 @@
-import 'dart:io';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/models.dart';
@@ -16,9 +15,13 @@ String _escape(String? value) {
   return v;
 }
 
-/// Writes a CSV and hands it to the system share sheet — which is how
-/// WhatsApp, Drive and email all work without this app ever holding an
-/// account or touching the network itself.
+/// Builds a CSV and hands it to the system share sheet — which is how
+/// WhatsApp, Drive and email all receive a file without this app ever
+/// holding an account or touching the network itself.
+///
+/// The bytes are shared directly rather than written to a temporary file:
+/// there is no file system in a browser, and this way one code path serves
+/// the phone and the web.
 Future<void> exportCsv(
   BuildContext context, {
   required DateTime from,
@@ -46,12 +49,20 @@ Future<void> exportCsv(
     ].join(','));
   }
 
-  final dir = await getTemporaryDirectory();
   final name = 'daily-hisab-${ymd(from)}-to-${ymd(to)}.csv';
-  final file = File('${dir.path}/$name');
-  await file.writeAsString(rows.toString());
-
   await SharePlus.instance.share(
-    ShareParams(files: [XFile(file.path)], subject: name),
+    ShareParams(
+      files: [
+        XFile.fromData(
+          utf8.encode(rows.toString()),
+          mimeType: 'text/csv',
+          name: name,
+        ),
+      ],
+      // XFile's own name is ignored on most platforms; this is what the
+      // share sheet actually shows and saves.
+      fileNameOverrides: [name],
+      subject: name,
+    ),
   );
 }

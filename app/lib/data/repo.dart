@@ -231,7 +231,7 @@ class Repo extends ChangeNotifier {
       'c.id AS c_id, c.key AS c_key, c.name_en AS c_name_en, '
       'c.name_bn AS c_name_bn, c.kind AS c_kind, c.icon AS c_icon, '
       'c.color AS c_color, c.sort_order AS c_sort, '
-      'c.is_archived AS c_arch, a.name AS a_name '
+      'c.is_archived AS c_arch, a.key AS a_key, a.name AS a_name '
       'FROM transactions t '
       'JOIN categories c ON c.id = t.category_id '
       'LEFT JOIN accounts a ON a.id = t.account_id '
@@ -256,6 +256,7 @@ class Repo extends ChangeNotifier {
       return TxnView(
         txn: Txn.fromRow(r),
         category: category,
+        accountKey: r['a_key'] as String?,
         accountName: r['a_name'] as String?,
       );
     }).toList();

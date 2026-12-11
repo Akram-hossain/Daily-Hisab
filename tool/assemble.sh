@@ -16,17 +16,36 @@ rm -rf "$OUT"
 flutter create \
   --org com.dailyhisab \
   --project-name daily_hisab \
-  --platforms=android,ios \
+  --platforms=android,ios,web \
   "$OUT"
 
 # Drop what the template generated: its main.dart and widget_test.dart
 # refer to a MyApp that is not ours, and a stale test fails the build.
 rm -rf "$OUT/lib" "$OUT/test"
 cp -R "$ROOT/app/lib" "$OUT/"
+cp -R "$ROOT/app/fonts" "$OUT/"
 cp -R "$ROOT/app/test" "$OUT/"
 cp "$ROOT/app/pubspec.yaml" "$OUT/pubspec.yaml"
 cp "$ROOT/app/analysis_options.yaml" "$OUT/analysis_options.yaml"
 
 cd "$OUT"
 flutter pub get
+
+# SQLite compiled to WebAssembly, plus the worker that runs it. They are
+# generated rather than committed so they always match the package version.
+dart run sqflite_common_ffi_web:setup
+
+# The template names the app after the project, so the browser tab and the
+# iPhone home screen would both read "daily_hisab".
+cp "$ROOT/app/web/manifest.json" web/manifest.json
+
+# sed, not python: this also runs on Vercel's build image, where only the
+# basics are guaranteed. The suffix keeps -i portable between BSD and GNU.
+sed -i.bak \
+  -e 's|<title>daily_hisab</title>|<title>Daily Hisab · দৈনিক হিসাব</title>|' \
+  -e 's|content="daily_hisab"|content="Daily Hisab"|g' \
+  -e 's|content="A new Flutter project."|content="Your daily expenses and income, kept on your own device."|' \
+  web/index.html
+rm -f web/index.html.bak
+
 echo "assembled at $OUT"

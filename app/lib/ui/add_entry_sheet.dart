@@ -304,7 +304,9 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
                     Expanded(
                       child: _Pill(
                         icon: Icons.account_balance_wallet_outlined,
-                        label: _account?.name ?? l.t('cash'),
+                        label: _account == null
+                            ? l.t('cash')
+                            : l.accountName(_account!.key, _account!.name),
                         onTap: _cycleAccount,
                       ),
                     ),

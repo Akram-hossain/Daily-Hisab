@@ -67,6 +67,58 @@ jobs:
           path: .ci-shell/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Flutter ${{ env.FLUTTER_VERSION }}
+        run: |
+          git clone --depth 1 -b "$FLUTTER_VERSION" \
+            https://github.com/flutter/flutter.git "$HOME/flutter"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Assemble project
+        run: tool/assemble.sh
+
+      # Pages serves the site from /<repo>/, not from the domain root, so
+      # every asset path has to be told where it starts.
+      - name: Build web
+        working-directory: .ci-shell
+        run: |
+          flutter build web --release \
+            --base-href "/${{ github.event.repository.name }}/"
+
+      # Stops Pages treating the build as a Jekyll site.
+      - name: Mark as a plain static site
+        run: touch .ci-shell/build/web/.nojekyll
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-hisab-web
+          path: .ci-shell/build/web
+          if-no-files-found: error
+
+      - uses: actions/configure-pages@v5
+        if: github.ref == 'refs/heads/master'
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/master'
+        with:
+          path: .ci-shell/build/web
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
+        if: github.ref == 'refs/heads/master'
+
   ios:
     name: iOS (compile check)
     # macOS runners bill at ten times the Linux rate against a private

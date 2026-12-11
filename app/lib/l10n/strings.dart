@@ -95,7 +95,9 @@ const Map<String, List<String>> _s = {
   'backupNow': ['Back up now', 'এখনই ব্যাকআপ'],
   'lastBackup': ['Last backup', 'শেষ ব্যাকআপ'],
   'neverBackedUp': ['Never backed up', 'কখনো ব্যাকআপ হয়নি'],
-  'entriesOnPhone': ['entries live only on this phone', 'হিসাব শুধু এই ফোনেই আছে'],
+  'entriesOnPhone': ['live only on this phone', 'হিসাব শুধু এই ফোনেই আছে'],
+  'entryWord': ['entry', 'হিসাব'],
+  'entriesWord': ['entries', 'হিসাব'],
   'preferences': ['Preferences', 'সাধারণ'],
   'language': ['Language', 'ভাষা'],
   'currency': ['Currency', 'মুদ্রা'],
@@ -152,6 +154,13 @@ class L {
   final AppLang lang;
 
   int get _i => lang == AppLang.bn ? 1 : 0;
+
+  static const _seededAccounts = {'cash', 'bkash', 'bank'};
+
+  /// Seeded accounts read from the strings table; a user's own account
+  /// keeps the name they gave it.
+  String accountName(String key, String fallback) =>
+      _seededAccounts.contains(key) ? t(key) : fallback;
 
   String t(String key) {
     final v = _s[key];

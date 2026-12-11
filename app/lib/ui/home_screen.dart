@@ -276,7 +276,9 @@ class _Home extends StatelessWidget {
     if (d.entriesToday == 0) {
       return l.isBn ? 'আজ এখনো কিছু যোগ করা হয়নি' : 'Nothing added today yet';
     }
-    final entries = l.isBn ? '$count টি হিসাব' : '$count entries';
+    final entries = l.isBn
+        ? '$count টি হিসাব'
+        : '$count ${d.entriesToday == 1 ? 'entry' : 'entries'}';
     if (diff == 0) return entries;
     final amount = formatMoney(l, Money(diff.abs()));
     if (l.isBn) {
@@ -429,7 +431,8 @@ class EntryRow extends StatelessWidget {
                   Text(
                     [
                       name,
-                      if (view.accountName != null) view.accountName!,
+                      if (view.accountName != null)
+                        l.accountName(view.accountKey ?? '', view.accountName!),
                     ].join(' · '),
                     style: AppText.rowSub.copyWith(color: c.text3),
                     maxLines: 1,
