@@ -39,6 +39,9 @@ jobs:
 
   android:
     name: Android APK
+    # The phone app is built and in hand, so this no longer runs on every
+    # push: start it from the Actions tab when a new APK is wanted.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -121,8 +124,8 @@ jobs:
 
   ios:
     name: iOS (compile check)
-    # macOS runners bill at ten times the Linux rate against a private
-    # repository's free minutes, so this one only runs when asked for.
+    # macOS runners bill at ten times the Linux rate, and the phone app is
+    # already built, so this one only runs when asked for.
     if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     steps:
