@@ -174,7 +174,17 @@ class Palette extends ThemeExtension<Palette> {
   );
 
   /// Tint and ink for a category colour key stored in the database.
+  /// A colour the user mixed, written as '#RRGGBB'. Named keys are
+  /// still the common case; this is the escape hatch for the rest.
+  static Color? customColour(String key) {
+    if (key.length != 7 || !key.startsWith('#')) return null;
+    final value = int.tryParse(key.substring(1), radix: 16);
+    return value == null ? null : Color(0xFF000000 | value);
+  }
+
   Color tintFor(String key) {
+    final custom = customColour(key);
+    if (custom != null) return custom.withValues(alpha: 0.2);
     switch (key) {
       case 'amber':
         return tintAmber;
@@ -190,6 +200,8 @@ class Palette extends ThemeExtension<Palette> {
   }
 
   Color inkFor(String key) {
+    final custom = customColour(key);
+    if (custom != null) return custom;
     switch (key) {
       case 'amber':
         return inkAmber;

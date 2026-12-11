@@ -200,7 +200,22 @@ const Map<String, List<String>> _s = {
   ],
   'backupNow': ['Save as .json', '.json ফাইল সংরক্ষণ করুন'],
   'lastBackup': ['Last backup', 'শেষ ব্যাকআপ'],
-  'neverBackedUp': ['Never backed up', 'কখনো ব্যাকআপ হয়নি'],
+  'neverBackedUp': ['Take your first backup', 'প্রথমবার ব্যাকআপ নিন'],
+  'backedUpToday': ['Backed up today', 'আজ ব্যাকআপ নিয়েছেন'],
+  // '3 days ago' / '২ মাস আগে ব্যাকআপ নিয়েছেন' — the count and the
+  // word for the unit are filled in, so Bangla keeps its order.
+  'backedUpAgo': ['Backed up {n} {unit} ago', '{n} {unit} আগে ব্যাকআপ নিয়েছেন'],
+  'dayWord': ['day', 'দিন'],
+  'daysWord': ['days', 'দিন'],
+  'monthsWord': ['months', 'মাস'],
+  'neverBackedUpSub': [
+    'Lose this phone and {n} {entries} go with it',
+    'ফোনটা হারালে {n} {entries} আর ফিরে পাবেন না'
+  ],
+  'backedUpSub': [
+    'Keep the file somewhere else too — Drive, email, a pen drive',
+    'ফাইলটা অন্য কোথাও রেখে দিন — ড্রাইভ, ইমেইল বা পেনড্রাইভে'
+  ],
   'entriesOnPhone': ['live only on this phone', 'হিসাব শুধু এই ফোনেই আছে'],
   'entryWord': ['entry', 'হিসাব'],
   'entriesWord': ['entries', 'হিসাব'],

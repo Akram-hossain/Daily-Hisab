@@ -14,6 +14,7 @@ import 'categories_screen.dart';
 import 'info_screen.dart';
 import 'limits_screen.dart';
 import 'lock_screen.dart';
+import 'widgets/colour_sheet.dart';
 import 'widgets/money.dart';
 import 'widgets/panel.dart';
 import 'widgets/sheet.dart';
@@ -216,9 +217,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          last == null
-                              ? l.t('neverBackedUp')
-                              : '${l.t('lastBackup')} ${l.shortDate(last)}',
+                          _backupAge(l, last),
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -226,7 +225,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${l.digits('$count')} ${l.t('entriesOnPhone')}',
+                          last == null
+                              ? l
+                                  .t('neverBackedUpSub')
+                                  .replaceFirst('{n}', l.digits('$count'))
+                                  .replaceFirst(
+                                      '{entries}',
+                                      l.t(count == 1
+                                          ? 'entryWord'
+                                          : 'entriesWord'))
+                              : l.t('backedUpSub'),
                           style: AppText.rowSub.copyWith(color: c.text3),
                         ),
                       ],
@@ -1080,7 +1088,7 @@ class _MixedSwatch extends StatelessWidget {
       onTap: () async {
         final picked = await showAppSheet<Color>(
           context,
-          builder: (_) => _ColourSheet(initial: mixed ?? c.fill),
+          builder: (_) => ColourSheet(initial: mixed ?? c.fill),
         );
         if (picked != null) await settings.setCustomAccent(picked);
       },
@@ -1111,160 +1119,6 @@ class _MixedSwatch extends StatelessWidget {
         child: on
             ? null
             : Icon(Icons.add, size: 13, color: Colors.white.withValues(alpha: 0.9)),
-      ),
-    );
-  }
-}
-
-/// Three sliders rather than a colour wheel: a wheel wants a precise
-/// drag on a small glass surface, and this is a thing somebody sets once.
-/// Hue, richness, brightness — each is one word and one direction.
-class _ColourSheet extends StatefulWidget {
-  const _ColourSheet({required this.initial});
-
-  final Color initial;
-
-  @override
-  State<_ColourSheet> createState() => _ColourSheetState();
-}
-
-class _ColourSheetState extends State<_ColourSheet> {
-  late HSLColor _hsl = HSLColor.fromColor(widget.initial);
-
-  Color get _colour => _hsl.toColor();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    final l = context.l;
-
-    return AppSheet(
-      title: l.t('pickColour'),
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 84,
-                  height: 84,
-                  decoration: BoxDecoration(
-                    color: _colour,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: c.hair),
-                    boxShadow: [
-                      BoxShadow(
-                        color: _colour.withValues(alpha: 0.4),
-                        blurRadius: 26,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 22),
-              _Slide(
-                label: l.t('hue'),
-                value: _hsl.hue / 360,
-                track: const [
-                  Color(0xFFE2655F),
-                  Color(0xFFE5B65C),
-                  Color(0xFF9BD35F),
-                  Color(0xFF5FD39B),
-                  Color(0xFF5BA8E8),
-                  Color(0xFFB07FE8),
-                  Color(0xFFE2655F),
-                ],
-                onChanged: (v) =>
-                    setState(() => _hsl = _hsl.withHue(v * 360)),
-              ),
-              _Slide(
-                label: l.t('saturation'),
-                value: _hsl.saturation,
-                track: [
-                  _hsl.withSaturation(0).toColor(),
-                  _hsl.withSaturation(1).toColor(),
-                ],
-                onChanged: (v) =>
-                    setState(() => _hsl = _hsl.withSaturation(v)),
-              ),
-              _Slide(
-                label: l.t('lightness'),
-                value: _hsl.lightness,
-                track: [
-                  Colors.black,
-                  _hsl.withLightness(0.5).toColor(),
-                  Colors.white,
-                ],
-                onChanged: (v) => setState(
-                    () => _hsl = _hsl.withLightness(v.clamp(0.08, 0.95))),
-              ),
-              const SizedBox(height: 20),
-              PrimaryButton(
-                height: 52,
-                label: l.t('useColour'),
-                onTap: () => Navigator.of(context).pop(_colour),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A labelled slider on a painted track, so the track itself shows what
-/// moving it will do.
-class _Slide extends StatelessWidget {
-  const _Slide({
-    required this.label,
-    required this.value,
-    required this.track,
-    required this.onChanged,
-  });
-
-  final String label;
-  final double value;
-  final List<Color> track;
-  final ValueChanged<double> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Caption(label, small: true),
-          const SizedBox(height: 8),
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              Container(
-                height: 14,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(colors: track),
-                  borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: c.hair),
-                ),
-              ),
-              SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  trackHeight: 0,
-                  activeTrackColor: Colors.transparent,
-                  inactiveTrackColor: Colors.transparent,
-                  overlayShape: const RoundSliderOverlayShape(overlayRadius: 18),
-                  thumbShape:
-                      const RoundSliderThumbShape(enabledThumbRadius: 10),
-                  thumbColor: Colors.white,
-                ),
-                child: Slider(value: value, onChanged: onChanged),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }
@@ -1367,4 +1221,29 @@ class _TextSizeRow extends StatelessWidget {
       ),
     );
   }
+}
+
+
+/// "Take your first backup", "Backed up today", "3 days ago",
+/// "2 months ago" — a date tells you when, which is not the question.
+/// The question is how long it has been, and whether that is too long.
+String _backupAge(L l, DateTime? last) {
+  if (last == null) return l.t('neverBackedUp');
+
+  final now = DateTime.now();
+  final days = DateTime(now.year, now.month, now.day)
+      .difference(DateTime(last.year, last.month, last.day))
+      .inDays;
+  if (days <= 0) return l.t('backedUpToday');
+
+  // Past about ten weeks, days stop meaning anything to a reader.
+  final months = days ~/ 30;
+  final (n, unit) = months >= 2
+      ? (months, 'monthsWord')
+      : (days, days == 1 ? 'dayWord' : 'daysWord');
+
+  return l
+      .t('backedUpAgo')
+      .replaceFirst('{n}', l.digits('$n'))
+      .replaceFirst('{unit}', l.t(unit));
 }

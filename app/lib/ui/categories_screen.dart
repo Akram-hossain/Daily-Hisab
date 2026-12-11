@@ -7,6 +7,7 @@ import '../l10n/strings.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'widgets/category_icon.dart';
+import 'widgets/colour_sheet.dart';
 import 'widgets/panel.dart';
 import 'widgets/sheet.dart';
 import 'widgets/pressable.dart';
@@ -433,6 +434,57 @@ class _EditSheetState extends State<_EditSheet> {
                         ),
                         const SizedBox(width: 10),
                       ],
+                      // And one more, for a colour that is not in the
+                      // five. It keeps the swatch it is given, so the
+                      // category shows its own colour rather than a
+                      // rainbow placeholder once one is chosen.
+                      Pressable(
+                        onTap: () async {
+                          final picked = await pickColour(
+                            context,
+                            Palette.customColour(_colour) ?? c.accent,
+                          );
+                          if (picked != null) {
+                            setState(() => _colour =
+                                '#${picked.toARGB32().toRadixString(16).substring(2).toUpperCase()}');
+                          }
+                        },
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Palette.customColour(_colour) == null
+                                ? null
+                                : c.tintFor(_colour),
+                            gradient: Palette.customColour(_colour) == null
+                                ? const SweepGradient(
+                                    colors: [
+                                      Color(0xFFE2655F),
+                                      Color(0xFFE5B65C),
+                                      Color(0xFF5FD39B),
+                                      Color(0xFF5BA8E8),
+                                      Color(0xFFB07FE8),
+                                      Color(0xFFE2655F),
+                                    ],
+                                  )
+                                : null,
+                            border: Palette.customColour(_colour) != null
+                                ? Border.all(
+                                    color: c.inkFor(_colour), width: 2)
+                                : null,
+                          ),
+                          child: Icon(
+                            Palette.customColour(_colour) != null
+                                ? Icons.check
+                                : Icons.add,
+                            size: 16,
+                            color: Palette.customColour(_colour) != null
+                                ? c.inkFor(_colour)
+                                : Colors.white.withValues(alpha: 0.92),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
