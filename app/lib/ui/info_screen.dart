@@ -7,6 +7,7 @@ import '../l10n/strings.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'widgets/panel.dart';
+import 'widgets/sheet.dart';
 import 'widgets/pressable.dart';
 import 'widgets/shell.dart';
 
@@ -216,11 +217,8 @@ class _Empty extends StatelessWidget {
 }
 
 Future<void> showInfoSheet(BuildContext context, {InfoNote? existing}) {
-  return showModalBottomSheet<void>(
-    context: context,
-    sheetAnimationStyle: kSheetMotion,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showAppSheet<void>(
+    context,
     builder: (_) => _InfoSheet(existing: existing),
   );
 }
@@ -290,59 +288,16 @@ class _InfoSheetState extends State<_InfoSheet> {
     final c = context.c;
     final l = context.l;
 
-    return Padding(
-      padding: EdgeInsets.only(
-        top: 54,
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: glossGradient(
-              c.base,
-              dark: Theme.of(context).brightness == Brightness.dark,
-            ),
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(34)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
+    return AppSheet(
+      topInset: 54,
+      title: l.t(_editing ? 'editInfo' : 'newInfo'),
+      action: _editing
+          ? RoundIconButton(icon: Icons.delete_outline, onTap: _delete)
+          : null,
+      child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SizedBox(height: 10),
-                  Container(
-                    width: 38,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: c.faint,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            l.t(_editing ? 'editInfo' : 'newInfo'),
-                            style: AppText.sheetTitle,
-                          ),
-                        ),
-                        if (_editing)
-                          Pressable(
-                            onTap: _delete,
-                            child: Padding(
-                              padding: const EdgeInsets.all(6),
-                              child: Icon(Icons.delete_outline,
-                                  size: 20, color: c.coral),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
                   const SizedBox(height: 18),
                   SizedBox(
                     height: 44,
@@ -443,9 +398,6 @@ class _InfoSheetState extends State<_InfoSheet> {
                 ],
               ),
             ),
-          ),
-        ),
-      ),
     );
   }
 }

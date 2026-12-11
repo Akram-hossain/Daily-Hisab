@@ -7,12 +7,15 @@ import '../export/backup.dart';
 import '../export/csv_export.dart';
 import '../export/pdf_export.dart';
 import '../l10n/strings.dart';
+import '../security/lock.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'categories_screen.dart';
 import 'info_screen.dart';
 import 'limits_screen.dart';
+import 'lock_screen.dart';
 import 'widgets/panel.dart';
+import 'widgets/sheet.dart';
 import 'widgets/pressable.dart';
 import 'widgets/shell.dart';
 
@@ -137,6 +140,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               _ThemeRow(settings: settings),
               _AccentRow(settings: settings),
+              _PasscodeRow(onChanged: () => setState(() {})),
               _ValueRow(
                 title: l.t('monthStartsOn'),
                 value: l.isBn
@@ -227,7 +231,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
+              FutureBuilder<bool>(
+                future: backupsAreEncrypted(),
+                builder: (context, snap) => snap.data == true
+                    ? Row(
+                        children: [
+                          Icon(Icons.lock_outline, size: 13, color: c.jade),
+                          const SizedBox(width: 6),
+                          Text(
+                            l.t('backupLocked'),
+                            style: AppText.rowSub.copyWith(color: c.jade),
+                          ),
+                        ],
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              const SizedBox(height: 12),
               PrimaryButton(
                 height: 46,
                 label: _busy == 'backup'
@@ -238,7 +258,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: _busy != null
                     ? null
                     : () => _run('backup', () async {
-                          await shareBackup();
+                          await shareBackup(asJson: true);
                           await markBackedUp();
                         }),
               ),
@@ -269,11 +289,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: l.t('exportCsvSub'),
                 busy: _busy == 'csv',
                 onTap: () => _run('csv', () async {
-                  final start = startOfMonth(
-                      DateTime.now(), Repo.instance.monthStartDay);
-                  if (!mounted) return;
-                  await exportCsv(context,
-                      from: start, to: endOfMonthWindow(start));
+                  // Everything, not the current month: a spreadsheet is
+                  // where you go to look across years.
+                  await exportCsv(
+                    context,
+                    from: DateTime(2000),
+                    to: DateTime.now().add(const Duration(days: 1)),
+                    wholeHistory: true,
+                  );
                 }),
               ),
               _Row(
@@ -301,14 +324,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _pickStartDay(int current) async {
-    final chosen = await showModalBottomSheet<int>(
-      context: context,
-      sheetAnimationStyle: kSheetMotion,
-      builder: (context) => SafeArea(
+    final chosen = await showAppSheet<int>(
+      context,
+      builder: (context) => AppSheet(
+        title: context.l.t('monthStartsOn'),
         child: SizedBox(
-          height: 260,
+          height: 300,
           child: ListView.builder(
             itemCount: 28,
+            padding: const EdgeInsets.only(top: 6, bottom: 12),
             itemBuilder: (context, i) => ListTile(
               title: Text(context.l.digits('${i + 1}')),
               selected: i + 1 == current,
@@ -328,7 +352,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final l = context.l;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final result = await readBackup();
+      final result = await _read();
       if (result == null || !mounted) return;
       final (summary, data) = result;
 
@@ -358,6 +382,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await applyRestore(data);
       messenger.showSnackBar(SnackBar(content: Text(l.t('restored'))));
       if (mounted) setState(() {});
+    } on BackupPasscodeWrong {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l.t('backupWrongPasscode'))),
+      );
     } on FormatException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     }
@@ -772,6 +800,200 @@ class _AccentRow extends StatelessWidget {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Turns the passcode on, changes it, or takes it off. It reads its own
+/// state rather than being handed it, because setting a passcode happens
+/// on a pushed screen and the answer only comes back when that pops.
+class _PasscodeRow extends StatefulWidget {
+  const _PasscodeRow({required this.onChanged});
+
+  final VoidCallback onChanged;
+
+  @override
+  State<_PasscodeRow> createState() => _PasscodeRowState();
+}
+
+class _PasscodeRowState extends State<_PasscodeRow> {
+  bool _set = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final set = await Lock.instance.isSet();
+    if (mounted) setState(() => _set = set);
+  }
+
+  Future<void> _create() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => LockScreen(
+          mode: LockMode.create,
+          onDone: () => Navigator.of(context).pop(),
+        ),
+      ),
+    );
+    await _refresh();
+    widget.onChanged();
+  }
+
+  Future<void> _remove() async {
+    final l = context.l;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.t('removePasscodeQ')),
+        content: Text(l.t('removePasscodeBody')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l.t('cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l.t('removePasscode')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await Lock.instance.removePasscode();
+    await _refresh();
+    widget.onChanged();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final l = context.l;
+
+    return Container(
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: c.hair))),
+      padding: const EdgeInsets.symmetric(vertical: 13),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l.t('passcode'),
+                  style: AppText.rowTitle.copyWith(color: c.text),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  l.t('passcodeSub'),
+                  style: AppText.rowSub.copyWith(color: c.text3),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          if (_set) ...[
+            _MiniButton(label: l.t('changePasscode'), onTap: _create),
+            const SizedBox(width: 8),
+            _MiniButton(label: l.t('removePasscode'), onTap: _remove),
+          ] else
+            _MiniButton(label: l.t('setPasscode'), onTap: _create, solid: true),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniButton extends StatelessWidget {
+  const _MiniButton({
+    required this.label,
+    required this.onTap,
+    this.solid = false,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final bool solid;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+        decoration: BoxDecoration(
+          color: solid ? c.fill : c.sunken2,
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontFamily: 'HindSiliguri',
+            fontSize: 11.5,
+            fontWeight: FontWeight.w600,
+            color: solid ? c.onFill : c.text2,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Reads a backup, and if the file turns out to be locked, asks for the
+/// passcode it was made with and opens it. That passcode is the one from
+/// the phone that wrote the file, which need not be this phone's — which
+/// is the whole point of moving a backup between devices.
+extension on _SettingsScreenState {
+  Future<(RestoreSummary, Map<String, Object?>)?> _read() async {
+    try {
+      return await readBackup();
+    } on BackupLocked catch (locked) {
+      if (!mounted) return null;
+      final passcode = await _askBackupPasscode();
+      if (passcode == null || !mounted) return null;
+      final json = await openEncryptedBackup(locked.envelope, passcode);
+      return parseBackup(json);
+    }
+  }
+
+  Future<String?> _askBackupPasscode() {
+    final l = context.l;
+    final controller = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l.t('restoreRow')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.t('backupPasscodeNeeded')),
+            const SizedBox(height: 14),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              obscureText: true,
+              keyboardType: TextInputType.number,
+              style: const TextStyle(fontSize: 16, letterSpacing: 4),
+              onSubmitted: (v) => Navigator.pop(context, v),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.t('cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, controller.text),
+            child: Text(l.t('restoreRow')),
+          ),
         ],
       ),
     );

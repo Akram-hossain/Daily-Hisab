@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'widgets/money.dart';
 import 'widgets/panel.dart';
+import 'widgets/sheet.dart';
 import 'widgets/pressable.dart';
 
 /// Writes a debt, or edits one. It asks for the four things a debt
@@ -14,11 +15,8 @@ import 'widgets/pressable.dart';
 /// due date and the note as optional, because most debts between people
 /// never have either.
 Future<void> showDebtSheet(BuildContext context, {Debt? existing}) {
-  return showModalBottomSheet<void>(
-    context: context,
-    sheetAnimationStyle: kSheetMotion,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  return showAppSheet<void>(
+    context,
     builder: (_) => _DebtSheet(existing: existing),
   );
 }
@@ -112,63 +110,24 @@ class _DebtSheetState extends State<_DebtSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.c;
     final l = context.l;
     final toMe = _direction == DebtDirection.owedToMe;
 
-    return Padding(
-      padding: EdgeInsets.only(
-        top: 54,
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
+    return AppSheet(
+      topInset: 54,
+      title: l.t(_editing ? 'editDebt' : 'newDebt'),
+      leading: _Switch(
+        toMe: toMe,
+        onChanged: (v) => setState(
+          () => _direction =
+              v ? DebtDirection.owedToMe : DebtDirection.owedByMe,
+        ),
       ),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: glossGradient(
-              c.base,
-              dark: Theme.of(context).brightness == Brightness.dark,
-            ),
-            borderRadius:
-                const BorderRadius.vertical(top: Radius.circular(34)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
+      child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SizedBox(height: 10),
-                  Container(
-                    width: 38,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: c.faint,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            l.t(_editing ? 'editDebt' : 'newDebt'),
-                            style: AppText.sheetTitle,
-                          ),
-                        ),
-                        _Switch(
-                          toMe: toMe,
-                          onChanged: (v) => setState(
-                            () => _direction = v
-                                ? DebtDirection.owedToMe
-                                : DebtDirection.owedByMe,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 14),
                   _Field(
                     label: l.t('personName'),
                     hint: l.t('personHint'),
@@ -230,9 +189,6 @@ class _DebtSheetState extends State<_DebtSheet> {
                 ],
               ),
             ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -411,10 +367,8 @@ class _DateChip extends StatelessWidget {
 /// Edit, settle or delete. Settling is the common one, so it reads as the
 /// plain action and deleting is the one that asks.
 Future<void> showDebtActions(BuildContext context, Debt debt) {
-  return showModalBottomSheet<void>(
-    context: context,
-    sheetAnimationStyle: kSheetMotion,
-    backgroundColor: Colors.transparent,
+  return showAppSheet<void>(
+    context,
     builder: (sheet) => _Actions(debt: debt),
   );
 }
@@ -429,23 +383,15 @@ class _Actions extends StatelessWidget {
     final c = context.c;
     final l = context.l;
 
-    return SafeArea(
-      top: false,
+    return AppSheet(
+      title: debt.person,
+      subtitle: '${formatMoney(l, debt.amount)} · '
+          '${l.t(debt.direction == DebtDirection.owedToMe ? 'willCollect' : 'willPay')}',
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-        child: Panel(
-          margin: EdgeInsets.zero,
-          padding: const EdgeInsets.fromLTRB(0, 18, 0, 6),
-          child: Column(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(debt.person, style: AppText.sheetTitle),
-              const SizedBox(height: 4),
-              Text(
-                '${formatMoney(l, debt.amount)} · '
-                '${l.t(debt.direction == DebtDirection.owedToMe ? 'willCollect' : 'willPay')}',
-                style: AppText.rowSub.copyWith(color: c.text3),
-              ),
               if (debt.note != null) ...[
                 const SizedBox(height: 8),
                 Padding(
@@ -497,7 +443,6 @@ class _Actions extends StatelessWidget {
               ),
             ],
           ),
-        ),
       ),
     );
   }

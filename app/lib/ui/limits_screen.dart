@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'widgets/money.dart';
 import 'widgets/panel.dart';
+import 'widgets/sheet.dart';
 import 'widgets/shell.dart';
 
 class LimitsScreen extends StatefulWidget {
@@ -238,12 +239,13 @@ class _LimitsScreenState extends State<LimitsScreen> {
     final l = context.l;
     final cats = await Repo.instance.categories(kind: TxnKind.expense);
     if (!mounted) return;
-    final chosen = await showModalBottomSheet<Category>(
-      context: context,
-      sheetAnimationStyle: kSheetMotion,
-      builder: (context) => SafeArea(
+    final chosen = await showAppSheet<Category>(
+      context,
+      builder: (context) => AppSheet(
+        title: l.t('addLimit'),
         child: ListView(
           shrinkWrap: true,
+          padding: const EdgeInsets.only(top: 6, bottom: 12),
           children: [
             for (final cat in cats)
               ListTile(

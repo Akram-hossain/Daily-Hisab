@@ -1,11 +1,15 @@
 import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
 
+import 'package:cryptography/cryptography.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../data/db.dart';
 import '../data/repo.dart';
+import '../security/lock.dart';
 import 'file_out.dart';
 
 const _tables = [
@@ -46,13 +50,109 @@ Future<({String name, String json})> buildBackup() async {
   );
 }
 
-Future<void> shareBackup() async {
+/// AES-GCM, with the key derived from the passcode and a salt written
+/// into the file. GCM rather than plain AES because it authenticates as
+/// well as hides: a file altered on its way between two phones fails to
+/// open rather than restoring something it should not.
+final _cipher = AesGcm.with256bits();
+
+/// Whether backups made now will be locked. Follows the passcode: there
+/// is no separate switch, because a second switch is a second thing to
+/// get wrong.
+Future<bool> backupsAreEncrypted() => Lock.instance.isSet();
+
+/// [asJson] names the file .json instead of .hisab. Same bytes either
+/// way — the extension is for whoever receives it, so a file headed for a
+/// spreadsheet or another program says json, and one headed for this app
+/// on another phone says hisab.
+Future<void> shareBackup({bool asJson = false}) async {
   final backup = await buildBackup();
+  final name = asJson
+      ? backup.name.replaceAll('.hisab', '.json')
+      : backup.name;
+  final plain = utf8.encode(backup.json);
+
+  final salt = _randomBytes(16);
+  final key = await Lock.instance.backupKey(salt);
+  if (key == null) {
+    // No passcode, or the app is locked: the file goes out as the plain
+    // JSON it has always been, which still restores anywhere.
+    await saveFile(
+      bytes: plain,
+      name: name,
+      mimeType: 'application/json',
+    );
+    return;
+  }
+
+  final box = await _cipher.encrypt(
+    plain,
+    secretKey: key,
+    nonce: _randomBytes(12),
+  );
+
+  // The envelope is readable JSON on purpose. Anyone opening the file
+  // can see what it is and which app made it; only the payload is
+  // unreadable without the passcode.
+  final envelope = {
+    'app': 'daily_hisab',
+    'encrypted': true,
+    'kdf': 'pbkdf2-sha256',
+    'cipher': 'aes-gcm-256',
+    'salt': base64Encode(salt),
+    'nonce': base64Encode(box.nonce),
+    'mac': base64Encode(box.mac.bytes),
+    'payload': base64Encode(box.cipherText),
+    'created_at': DateTime.now().toIso8601String(),
+  };
+
   await saveFile(
-    bytes: utf8.encode(backup.json),
-    name: backup.name,
+    bytes: utf8.encode(jsonEncode(envelope)),
+    name: name,
     mimeType: 'application/json',
   );
+}
+
+Uint8List _randomBytes(int n) {
+  final rnd = Random.secure();
+  return Uint8List.fromList(List.generate(n, (_) => rnd.nextInt(256)));
+}
+
+/// Thrown when a file is a locked backup: the caller asks for the
+/// passcode and calls [openEncryptedBackup].
+class BackupLocked implements Exception {
+  const BackupLocked(this.envelope);
+
+  final Map<String, Object?> envelope;
+}
+
+/// Thrown when the passcode given for a locked backup does not open it.
+class BackupPasscodeWrong implements Exception {
+  const BackupPasscodeWrong();
+}
+
+/// Decrypts a locked backup with [passcode] and returns its JSON text.
+Future<String> openEncryptedBackup(
+  Map<String, Object?> envelope,
+  String passcode,
+) async {
+  final salt = base64Decode(envelope['salt']! as String);
+  final key = await Lock.keyFor(passcode, salt);
+  try {
+    final plain = await _cipher.decrypt(
+      SecretBox(
+        base64Decode(envelope['payload']! as String),
+        nonce: base64Decode(envelope['nonce']! as String),
+        mac: Mac(base64Decode(envelope['mac']! as String)),
+      ),
+      secretKey: key,
+    );
+    return utf8.decode(plain);
+  } on SecretBoxAuthenticationError {
+    // GCM cannot tell a wrong key from a tampered file, and for the
+    // person holding it the answer is the same either way.
+    throw const BackupPasscodeWrong();
+  }
 }
 
 class RestoreSummary {
@@ -71,8 +171,16 @@ Future<(RestoreSummary, Map<String, Object?>)?> readBackup() async {
   if (picked == null) return null;
 
   final raw = utf8.decode(await picked.readAsBytes());
+  return parseBackup(raw);
+}
+
+/// The validation, split out so a decrypted payload goes through exactly
+/// the same checks a plain file does.
+(RestoreSummary, Map<String, Object?>) parseBackup(String raw) {
   final json = jsonDecode(raw);
   if (json is! Map<String, Object?>) throw const FormatException('Not a backup');
+
+  if (json['encrypted'] == true) throw BackupLocked(json);
 
   final manifest = json['manifest'];
   final data = json['data'];

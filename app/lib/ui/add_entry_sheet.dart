@@ -1,4 +1,3 @@
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
@@ -12,6 +11,7 @@ import 'categories_screen.dart';
 import 'widgets/category_icon.dart';
 import 'widgets/money.dart';
 import 'widgets/panel.dart';
+import 'widgets/sheet.dart';
 import 'widgets/pressable.dart';
 
 /// Amount, category, save. Date and account are one tap each; the note is
@@ -32,11 +32,8 @@ class AddEntrySheet extends StatefulWidget {
     TxnKind kind = TxnKind.expense,
     TxnView? existing,
   }) {
-    return showModalBottomSheet<void>(
-      context: context,
-      sheetAnimationStyle: kSheetMotion,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+    return showAppSheet<void>(
+      context,
       builder: (_) => AddEntrySheet(
         kind: existing?.txn.kind ?? kind,
         existing: existing,
@@ -209,57 +206,19 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
     final income = _kind == TxnKind.income;
     final accent = income ? c.jade : c.accent;
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 54),
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
-          child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: const [0, 0.004, 0.16],
-            colors: [
-              Color.lerp(c.base, Colors.white, 0.12)!,
-              c.base.withValues(alpha: 0.93),
-              c.base.withValues(alpha: 0.97),
-            ],
-          ),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
+    return AppSheet(
+      topInset: 54,
+      title: l.t(_editing ? 'editEntry' : 'newEntry'),
+      leading: _KindToggle(
+        kind: _kind,
+        onChange: (k) {
+          setState(() => _kind = k);
+          _loadLists();
+        },
+      ),
+      child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(height: 10),
-              Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: c.faint,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
-                child: Row(
-                  children: [
-                    Text(l.t(_editing ? 'editEntry' : 'newEntry'),
-                        style: AppText.sheetTitle),
-                    const Spacer(),
-                    _KindToggle(
-                      kind: _kind,
-                      onChange: (k) {
-                        setState(() => _kind = k);
-                        _loadLists();
-                      },
-                    ),
-                  ],
-                ),
-              ),
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 26),
                 child: Column(
@@ -409,10 +368,6 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
               ),
             ],
           ),
-        ),
-          ),
-        ),
-      ),
     );
   }
 

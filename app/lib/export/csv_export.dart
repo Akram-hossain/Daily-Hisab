@@ -26,6 +26,7 @@ Future<void> exportCsv(
   BuildContext context, {
   required DateTime from,
   required DateTime to,
+  bool wholeHistory = false,
 }) async {
   final l = context.l;
   final messenger = ScaffoldMessenger.of(context);
@@ -51,7 +52,9 @@ Future<void> exportCsv(
 
   await saveFile(
     bytes: utf8.encode(rows.toString()),
-    name: 'daily-hisab-${ymd(from)}-to-${ymd(to)}.csv',
+    name: wholeHistory
+        ? 'daily-hisab-all-${ymd(DateTime.now())}.csv'
+        : 'daily-hisab-${ymd(from)}-to-${ymd(to)}.csv',
     mimeType: 'text/csv',
   );
 }

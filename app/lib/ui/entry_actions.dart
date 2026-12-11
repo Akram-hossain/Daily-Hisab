@@ -6,6 +6,7 @@ import '../l10n/strings.dart';
 import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'add_entry_sheet.dart';
+import 'widgets/sheet.dart';
 
 /// What you can do to an entry once it exists: change it, or take it back.
 ///
@@ -13,10 +14,8 @@ import 'add_entry_sheet.dart';
 /// nobody finds and nobody trusts. A tap opens this instead, so both are
 /// in plain sight, and the destructive one is the one that asks.
 Future<void> showEntryActions(BuildContext context, TxnView view) {
-  return showModalBottomSheet<void>(
-    context: context,
-    sheetAnimationStyle: kSheetMotion,
-    backgroundColor: Colors.transparent,
+  return showAppSheet<void>(
+    context,
     builder: (sheet) => _EntrySheet(view: view),
   );
 }
@@ -32,34 +31,13 @@ class _EntrySheet extends StatelessWidget {
     final l = context.l;
     final name = l.isBn ? view.category.nameBn : view.category.nameEn;
 
-    return SafeArea(
-      top: false,
-      child: Container(
-        margin: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: c.panel,
-          borderRadius: BorderRadius.circular(26),
-          border: Border.all(color: c.hair),
-        ),
-        child: Column(
+    return AppSheet(
+      title: view.txn.note?.isNotEmpty == true ? view.txn.note! : name,
+      subtitle:
+          '$name · ${l.shortDate(DateTime.parse(view.txn.occurredOn))}',
+      child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 18, 22, 4),
-              child: Text(
-                view.txn.note?.isNotEmpty == true ? view.txn.note! : name,
-                style: AppText.sheetTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 0, 22, 12),
-              child: Text(
-                '$name · ${l.shortDate(DateTime.parse(view.txn.occurredOn))}',
-                style: AppText.rowSub.copyWith(color: c.text3),
-              ),
-            ),
             Divider(height: 1, color: c.hair),
             _Action(
               icon: Icons.edit_outlined,
@@ -96,7 +74,6 @@ class _EntrySheet extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }

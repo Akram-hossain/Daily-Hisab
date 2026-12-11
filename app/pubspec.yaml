@@ -24,6 +24,9 @@ dependencies:
   url_launcher: ^6.3.1
   file_picker: ^13.6.1
   shared_preferences: ^2.3.2
+  # PBKDF2 and AES-GCM for the passcode and for encrypted backups. Pure
+  # Dart, so the same code runs on the web and on a phone.
+  cryptography: ^2.9.0
 
 dev_dependencies:
   flutter_test:

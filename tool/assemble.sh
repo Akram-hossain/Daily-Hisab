@@ -39,6 +39,11 @@ dart run sqflite_common_ffi_web:setup
 # iPhone home screen would both read "daily_hisab".
 cp "$ROOT/app/web/manifest.json" web/manifest.json
 
+# And the app's own mark, in place of the default Flutter logo. Drawn by
+# tool/make_icons.py; committed, so this build needs no image library.
+cp "$ROOT/app/web/favicon.png" web/favicon.png
+cp "$ROOT/app/web/icons/"*.png web/icons/
+
 # sed, not python: this also runs on Vercel's build image, where only the
 # basics are guaranteed. The suffix keeps -i portable between BSD and GNU.
 sed -i.bak \
@@ -46,6 +51,7 @@ sed -i.bak \
   -e 's|<title>daily_hisab</title>|<title>Daily Hisab · দৈনিক হিসাব</title>|' \
   -e 's|content="daily_hisab"|content="Daily Hisab"|g' \
   -e 's|content="A new Flutter project."|content="Your daily expenses and income, kept on your own device."|' \
+  -e 's|href="icons/Icon-192.png"|href="icons/apple-touch-icon.png"|' \
   web/index.html
 rm -f web/index.html.bak
 

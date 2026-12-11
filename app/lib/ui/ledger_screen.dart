@@ -21,6 +21,11 @@ class LedgerScreen extends StatefulWidget {
 class _LedgerScreenState extends State<LedgerScreen> {
   TxnKind? _kind;
   String _query = '';
+
+  /// A single day, when one is chosen. Null means the whole ledger, which
+  /// is the normal state — the filter is for "what did I spend on the
+  /// 3rd", a question you ask occasionally and then stop asking.
+  DateTime? _day;
   final _controller = TextEditingController();
 
   @override
@@ -29,12 +34,26 @@ class _LedgerScreenState extends State<LedgerScreen> {
     super.dispose();
   }
 
+  /// The ledger's own date picker, in the app's colours rather than the
+  /// platform's — this screen is the one place a single day is worth
+  /// singling out, and it should not look borrowed.
+  Future<void> _pickDay() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _day ?? DateTime.now(),
+      firstDate: DateTime(2015),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (picked != null && mounted) setState(() => _day = picked);
+  }
+
   Future<(List<TxnView>, MonthTotals, int)> _load() async {
     final repo = Repo.instance;
     final now = DateTime.now();
     final start = startOfMonth(now, repo.monthStartDay);
     final end = endOfMonthWindow(start);
-    final entries = await repo.entries(kind: _kind, query: _query);
+    final entries =
+        await repo.entries(kind: _kind, query: _query, on: _day);
     final totals = await repo.totalsBetween(start, end);
     final count = await repo.totalEntryCount();
     return (entries, totals, count);
@@ -63,60 +82,83 @@ class _LedgerScreenState extends State<LedgerScreen> {
                     '${l.digits('$count')} ${l.isBn ? 'হিসাব' : 'entries'}',
                 title: l.t('ledger'),
               ),
+              // Search, the day filter and the kind chips on one line.
+              // They are three halves of the same question — which of
+              // these entries am I looking at — and stacking them pushed
+              // the entries themselves below the fold.
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 28, 18, 0),
-                child: Container(
-                  height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  decoration: BoxDecoration(
-                    color: c.sunken2,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
+                padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        height: 42,
+                        padding: const EdgeInsets.only(left: 14, right: 8),
+                        decoration: BoxDecoration(
+                          color: c.sunken2,
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(Icons.search, size: 16, color: c.text5),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                controller: _controller,
+                                onChanged: (v) =>
+                                    setState(() => _query = v),
+                                style:
+                                    TextStyle(fontSize: 16, color: c.text),
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  border: InputBorder.none,
+                                  hintText: l.t('search'),
+                                  hintStyle: TextStyle(
+                                      fontSize: 13, color: c.text5),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _DayButton(
+                      day: _day,
+                      onPick: _pickDay,
+                      onClear: () => setState(() => _day = null),
+                    ),
+                    const SizedBox(width: 8),
+                    _KindSegment(
+                      kind: _kind,
+                      onChange: (k) => setState(() => _kind = k),
+                    ),
+                  ],
+                ),
+              ),
+              if (_day != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
                   child: Row(
                     children: [
-                      Icon(Icons.search, size: 17, color: c.text5),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          controller: _controller,
-                          onChanged: (v) => setState(() => _query = v),
-                          style: TextStyle(fontSize: 16, color: c.text),
-                          decoration: InputDecoration(
-                            isDense: true,
-                            border: InputBorder.none,
-                            hintText: l.t('search'),
-                            hintStyle: TextStyle(fontSize: 13, color: c.text5),
-                          ),
+                      Icon(Icons.event, size: 13, color: c.accent),
+                      const SizedBox(width: 6),
+                      Text(
+                        l.longDate(_day!),
+                        style: AppText.captionSmall.copyWith(color: c.accent),
+                      ),
+                      const Spacer(),
+                      Pressable(
+                        onTap: () => setState(() => _day = null),
+                        child: Text(
+                          l.t('clearDay'),
+                          style:
+                              AppText.captionSmall.copyWith(color: c.text4),
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
-                child: Row(
-                  children: [
-                    _Chip(
-                      label: l.t('all'),
-                      selected: _kind == null,
-                      onTap: () => setState(() => _kind = null),
-                    ),
-                    const SizedBox(width: 8),
-                    _Chip(
-                      label: l.t('expense'),
-                      selected: _kind == TxnKind.expense,
-                      onTap: () => setState(() => _kind = TxnKind.expense),
-                    ),
-                    const SizedBox(width: 8),
-                    _Chip(
-                      label: l.t('income'),
-                      selected: _kind == TxnKind.income,
-                      onTap: () => setState(() => _kind = TxnKind.income),
-                    ),
-                  ],
-                ),
-              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
                 child: Row(
@@ -220,38 +262,6 @@ class _GroupedList extends StatelessWidget {
   }
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip({required this.label, required this.selected, required this.onTap});
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Pressable(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9),
-        decoration: BoxDecoration(
-          color: selected ? c.fill : Colors.transparent,
-          borderRadius: BorderRadius.circular(99),
-          border: selected ? null : Border.all(color: c.faint),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-            color: selected ? c.onFill : c.text2,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _Mini extends StatelessWidget {
   const _Mini({required this.label, required this.value, this.color});
 
@@ -287,6 +297,105 @@ class _Mini extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The day filter, as one round button beside the search field. It is
+/// lit while a day is chosen, so the list never looks mysteriously short
+/// without saying why.
+class _DayButton extends StatelessWidget {
+  const _DayButton({
+    required this.day,
+    required this.onPick,
+    required this.onClear,
+  });
+
+  final DateTime? day;
+  final VoidCallback onPick;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final on = day != null;
+    return Pressable(
+      onTap: on ? onClear : onPick,
+      child: Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          color: on ? c.fill.withValues(alpha: 0.16) : c.sunken2,
+          shape: BoxShape.circle,
+          border: on ? Border.all(color: c.fill.withValues(alpha: 0.5)) : null,
+        ),
+        child: Icon(
+          on ? Icons.event_busy_outlined : Icons.event_outlined,
+          size: 18,
+          color: on ? c.accent : c.text4,
+        ),
+      ),
+    );
+  }
+}
+
+/// All / out / in, as one segmented pill rather than three loose chips —
+/// a quarter of the width for the same three choices, which is what buys
+/// the room to sit beside the search field.
+class _KindSegment extends StatelessWidget {
+  const _KindSegment({required this.kind, required this.onChange});
+
+  final TxnKind? kind;
+  final ValueChanged<TxnKind?> onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final l = context.l;
+
+    Widget seg(String label, TxnKind? value) {
+      final on = kind == value;
+      return Pressable(
+        onTap: () => onChange(value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.symmetric(horizontal: 11),
+          height: 34,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: on ? c.fill : Colors.transparent,
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: Text(
+            label,
+            style: AppText.tracked(
+              AppText.captionSmall.copyWith(
+                color: on ? c.onFill : c.text3,
+                fontSize: 12,
+              ),
+              l.isBn,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      height: 42,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(
+        color: c.sunken2,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          seg(l.t('all'), null),
+          seg(l.t('expense'), TxnKind.expense),
+          seg(l.t('income'), TxnKind.income),
         ],
       ),
     );

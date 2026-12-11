@@ -136,6 +136,8 @@ const Map<String, List<String>> _s = {
   'projected': ['Projected', 'মাস শেষে'],
   'byCategory': ['By category', 'খাত অনুযায়ী'],
   'addLimit': ['Add a limit', 'বাজেট যোগ করুন'],
+  'clearDay': ['Clear', 'বাদ দিন'],
+  'pickDay': ['Pick a day', 'দিন বেছে নিন'],
   'carryForward': ['Carry unspent forward', 'বাকি টাকা পরের মাসে'],
   'onTrack': ['On track', 'ঠিক আছে'],
   'closeToLimit': ['Close to the limit', 'প্রায় শেষ'],
@@ -148,13 +150,16 @@ const Map<String, List<String>> _s = {
   'save': ['Save', 'সেভ করুন'],
 
   'exportBackup': ['Export & backup', 'এক্সপোর্ট ও ব্যাকআপ'],
-  'exportPdfRow': ['Export as PDF', 'PDF এক্সপোর্ট করুন'],
+  'exportPdfRow': ['Make a report — PDF', 'রিপোর্ট তৈরি করুন — PDF'],
   'exportPdfSub': [
-    'A statement you can read, print or send',
-    'পড়া, প্রিন্ট বা পাঠানোর মতো হিসাবের কাগজ',
+    'This month: totals and where it went, by category',
+    'এই মাসের মোট আয়-খরচ, আর কোন খাতে কত',
   ],
   'statement': ['Statement', 'হিসাবের কাগজ'],
-  'entriesHeading': ['Entries', 'হিসাব'],
+  'byCategoryHeading': ['By category', 'খাত অনুযায়ী'],
+  'colCount': ['Count', 'সংখ্যা'],
+  'colShare': ['Share', 'ভাগ'],
+  'colTotal': ['Total', 'মোট'],
   'colDate': ['Date', 'তারিখ'],
   'colCategory': ['Category', 'খাত'],
   'colAccount': ['Account', 'মাধ্যম'],
@@ -165,19 +170,22 @@ const Map<String, List<String>> _s = {
     'সব কিছু এই যন্ত্রেই আছে। কোথাও পাঠানো হয়নি।',
   ],
   'preparing': ['Preparing…', 'তৈরি হচ্ছে…'],
-  'exportCsvRow': ['Export as CSV', 'CSV এক্সপোর্ট করুন'],
+  'exportCsvRow': ['Export all data — CSV', 'সব তথ্য এক্সপোর্ট — CSV'],
   'exportCsvSub': [
-    'Share sheet — Drive, WhatsApp, email',
-    'শেয়ার শিট — ড্রাইভ, হোয়াটসঅ্যাপ, ইমেইল'
+    'Every entry from the beginning, for Excel or Sheets',
+    'শুরু থেকে সব হিসাব — এক্সেল বা শিটে খোলার জন্য'
   ],
-  'backupRow': ['Back up everything', 'সবকিছুর ব্যাকআপ'],
+  'backupRow': ['Export as .hisab', '.hisab এক্সপোর্ট করুন'],
   'backupSub': [
-    'A .hisab file saved to this phone — nothing is uploaded',
-    'একটি .hisab ফাইল এই ফোনেই সেভ হবে — কোথাও যাবে না'
+    'The whole account — every entry, debt, budget and note',
+    'পুরো অ্যাকাউন্টের হিসাব — সব হিসাব, ধার, বাজেট ও তথ্য'
   ],
-  'restoreRow': ['Restore from a file', 'ফাইল থেকে ফিরিয়ে আনুন'],
-  'restoreSub': ['Replaces everything on this phone', 'এই ফোনের সব তথ্য বদলে যাবে'],
-  'backupNow': ['Save to this phone', 'এই ফোনে সেভ করুন'],
+  'restoreRow': ['Import a .hisab file', '.hisab ফাইল ইমপোর্ট করুন'],
+  'restoreSub': [
+    'Warning: everything on this phone is erased first',
+    'সাবধান: এই ফোনের বর্তমান সব তথ্য মুছে যাবে'
+  ],
+  'backupNow': ['Save as .json', '.json হিসেবে সেভ করুন'],
   'lastBackup': ['Last backup', 'শেষ ব্যাকআপ'],
   'neverBackedUp': ['Never backed up', 'কখনো ব্যাকআপ হয়নি'],
   'entriesOnPhone': ['live only on this phone', 'হিসাব শুধু এই ফোনেই আছে'],
@@ -216,6 +224,51 @@ const Map<String, List<String>> _s = {
   // inside the pane still says the long version.
   'exportTab': ['Export', 'এক্সপোর্ট'],
   'themeColour': ['Theme colour', 'থিমের রং'],
+  'passcode': ['Passcode', 'পাসকোড'],
+  'passcodeOff': ['Off', 'বন্ধ'],
+  'passcodeOn': ['On', 'চালু'],
+  'enterPasscode': ['Enter your passcode', 'পাসকোড দিন'],
+  'choosePasscode': ['Choose a passcode', 'পাসকোড ঠিক করুন'],
+  'repeatPasscode': ['Type it again', 'আবার দিন'],
+  'passcodeHint': [
+    'At least 4 digits. It also locks your backup files.',
+    'অন্তত ৪ সংখ্যা। এটা দিয়েই ব্যাকআপ ফাইলও লক হবে।',
+  ],
+  'wrongPasscode': ['That is not it. Try again.', 'ভুল হয়েছে। আবার দিন।'],
+  'passcodeMismatch': ['The two did not match.', 'দুটো মেলেনি।'],
+  'recoveryTitle': ['Write this down', 'এটা লিখে রাখুন'],
+  'recoveryBody': [
+    'This code is the only way in if you forget your passcode. It is not '
+        'stored anywhere you can read it, so it cannot be shown again.',
+    'পাসকোড ভুলে গেলে এই কোডই একমাত্র উপায়। এটা এমনভাবে রাখা হয় যে আর '
+        'দেখানো যাবে না।',
+  ],
+  'savedIt': ['I have written it down', 'লিখে রেখেছি'],
+  'setPasscode': ['Set a passcode', 'পাসকোড দিন'],
+  'changePasscode': ['Change passcode', 'পাসকোড বদলান'],
+  'removePasscode': ['Remove passcode', 'পাসকোড তুলে দিন'],
+  'passcodeSub': [
+    'Asked for on a new device, and again every 7 days',
+    'নতুন ফোনে আর প্রতি ৭ দিনে একবার লাগবে',
+  ],
+  'removePasscodeQ': [
+    'Remove the passcode?',
+    'পাসকোড তুলে দেবেন?',
+  ],
+  'removePasscodeBody': [
+    'The app will open without asking, and new backups will not be '
+        'encrypted.',
+    'অ্যাপ আর কিছু জিজ্ঞেস করবে না, আর নতুন ব্যাকআপ এনক্রিপ্ট হবে না।',
+  ],
+  'backupLocked': ['Locked with your passcode', 'পাসকোড দিয়ে লক করা'],
+  'backupPasscodeNeeded': [
+    'This backup is locked. Enter the passcode it was made with.',
+    'এই ব্যাকআপ লক করা। যে পাসকোড দিয়ে বানানো, সেটা দিন।',
+  ],
+  'backupWrongPasscode': [
+    'That passcode does not open this file.',
+    'এই পাসকোডে ফাইলটা খুলছে না।',
+  ],
   'nameLabel': ['Name', 'নাম'],
   'iconLabel': ['Icon', 'আইকন'],
   'colourLabel': ['Colour', 'রং'],

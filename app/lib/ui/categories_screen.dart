@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../theme/palette.dart';
 import 'widgets/category_icon.dart';
 import 'widgets/panel.dart';
+import 'widgets/sheet.dart';
 import 'widgets/pressable.dart';
 import 'widgets/shell.dart';
 
@@ -208,11 +209,8 @@ Future<int?> editCategory(
   final messenger = ScaffoldMessenger.of(context);
   final l = context.l;
 
-  final result = await showModalBottomSheet<_EditResult>(
-    context: context,
-    sheetAnimationStyle: kSheetMotion,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+  final result = await showAppSheet<_EditResult>(
+    context,
     builder: (_) => _EditSheet(
       existing: existing,
       kind: kind ?? existing?.kind ?? TxnKind.expense,
@@ -323,45 +321,17 @@ class _EditSheetState extends State<_EditSheet> {
     final l = context.l;
     final editing = widget.existing != null;
 
-    return Padding(
-      padding: EdgeInsets.only(
-        top: 80,
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: c.base,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: SingleChildScrollView(
+    return AppSheet(
+      title: editing
+          ? l.t('editCategory')
+          : widget.kind == TxnKind.income
+              ? l.t('addIncomeSource')
+              : l.t('addCategory'),
+      child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 10),
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: c.faint,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
-                  child: Text(
-                    editing
-                        ? l.t('editCategory')
-                        : widget.kind == TxnKind.income
-                            ? l.t('addIncomeSource')
-                            : l.t('addCategory'),
-                    style: AppText.sheetTitle,
-                  ),
-                ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(22, 20, 22, 0),
                   child: Caption(l.t('nameLabel'), small: true),
@@ -506,8 +476,6 @@ class _EditSheetState extends State<_EditSheet> {
               ],
             ),
           ),
-        ),
-      ),
     );
   }
 }

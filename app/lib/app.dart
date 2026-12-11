@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_state.dart';
+import 'security/lock.dart';
 import 'l10n/strings.dart';
 import 'theme/app_theme.dart';
 import 'theme/palette.dart';
@@ -10,6 +11,7 @@ import 'ui/debt_screen.dart';
 import 'ui/home_screen.dart';
 import 'ui/insight_screen.dart';
 import 'ui/ledger_screen.dart';
+import 'ui/lock_screen.dart';
 import 'ui/settings_screen.dart';
 import 'ui/widgets/shell.dart';
 
@@ -39,11 +41,45 @@ class DailyHisabApp extends StatelessWidget {
             l: L(settings.lang),
             child: child ?? const SizedBox.shrink(),
           ),
-          home: const RootShell(),
+          home: const _Gate(),
         );
       },
     );
   }
+}
+
+/// Stands in front of the app while it works out whether a passcode is
+/// due. It asks once per launch and then once a week, not on every
+/// return to the app: a shop counter is not the place to retype a
+/// passcode because you glanced at a message.
+class _Gate extends StatefulWidget {
+  const _Gate();
+
+  @override
+  State<_Gate> createState() => _GateState();
+}
+
+class _GateState extends State<_Gate> {
+  Future<bool>? _ask;
+
+  @override
+  void initState() {
+    super.initState();
+    _ask = Lock.instance.shouldAsk();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+        future: _ask,
+        builder: (context, snap) {
+          if (!snap.hasData) return const SizedBox.shrink();
+          if (!snap.data!) return const RootShell();
+          return LockScreen(
+            mode: LockMode.unlock,
+            onDone: () => setState(() => _ask = Future.value(false)),
+          );
+        },
+      );
 }
 
 class RootShell extends StatefulWidget {
