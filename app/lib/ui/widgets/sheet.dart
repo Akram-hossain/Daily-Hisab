@@ -20,6 +20,9 @@ Future<T?> showAppSheet<T>(
     sheetAnimationStyle: kSheetMotion,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
+    // On a wide window the drawer stays a drawer's width and comes up in
+    // the middle, rather than stretching across the monitor.
+    constraints: const BoxConstraints(maxWidth: 560),
     builder: builder,
   );
 }

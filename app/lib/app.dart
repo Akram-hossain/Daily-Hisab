@@ -109,68 +109,101 @@ class _RootShellState extends State<RootShell> {
 
   @override
   Widget build(BuildContext context) {
+    final pages = TabSwitch(
+      go: (i) => setState(() => _index = i),
+      child: IndexedStack(
+        index: _index,
+        children: const [
+          HomeScreen(),
+          LedgerScreen(),
+          DebtScreen(),
+          InsightScreen(),
+          SettingsScreen(),
+        ],
+      ),
+    );
+
     return Scaffold(
       body: VillageScaffold(
-        child: Stack(
-          children: [
-            SafeArea(
-              bottom: false,
-              child: Column(
-                children: [
-                  Expanded(
-                    child: TabSwitch(
-                      go: (i) => setState(() => _index = i),
-                      child: IndexedStack(
-                        index: _index,
-                        children: const [
-                          HomeScreen(),
-                          LedgerScreen(),
-                          DebtScreen(),
-                          InsightScreen(),
-                          SettingsScreen(),
-                        ],
-                      ),
-                    ),
+        child: isWideWindow(context)
+            ? _wide(context, pages)
+            : _phone(context, pages),
+      ),
+    );
+  }
+
+  /// A window with a side to it: the five places go down the left, the
+  /// add button sits at the top of them, and the content keeps to a
+  /// column you can read across rather than filling a monitor.
+  Widget _wide(BuildContext context, Widget pages) {
+    return SafeArea(
+      child: Row(
+        children: [
+          AppNavRail(
+            index: _index,
+            onSelect: (i) => setState(() => _index = i),
+            onAdd: () => AddEntrySheet.show(context),
+          ),
+          Expanded(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints:
+                    const BoxConstraints(maxWidth: kReadableWidth),
+                child: pages,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _phone(BuildContext context, Widget pages) {
+    return Stack(
+      children: [
+        SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Expanded(child: pages),
+              AppTabBar(
+                index: _index,
+                onSelect: (i) => setState(() => _index = i),
+              ),
+            ],
+          ),
+        ),
+        // Above the bar rather than inside it, and inside this Stack
+        // so the whole circle is in a box that collects taps.
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: AppTabBar.heightOf(context) - 12,
+          child: Center(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                // Two shadows: a dark one that cuts the button out of
+                // the bar behind it, and the accent glow over that.
+                boxShadow: [
+                  BoxShadow(
+                    color: context.c.behind.withValues(alpha: 0.55),
+                    blurRadius: 14,
+                    spreadRadius: 2,
                   ),
-                  AppTabBar(
-                    index: _index,
-                    onSelect: (i) => setState(() => _index = i),
+                  BoxShadow(
+                    color: context.c.fill.withValues(alpha: 0.38),
+                    blurRadius: 22,
+                    spreadRadius: 1,
                   ),
                 ],
               ),
+              child: AddButton(onTap: () => AddEntrySheet.show(context)),
             ),
-            // Above the bar rather than inside it, and inside this Stack
-            // so the whole circle is in a box that collects taps.
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: AppTabBar.heightOf(context) - 12,
-              child: Center(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    // Two shadows: a dark one that cuts the button out of
-                    // the bar behind it, and the accent glow over that.
-                    boxShadow: [
-                      BoxShadow(
-                        color: context.c.behind.withValues(alpha: 0.55),
-                        blurRadius: 14,
-                        spreadRadius: 2,
-                      ),
-                      BoxShadow(
-                        color: context.c.fill.withValues(alpha: 0.38),
-                        blurRadius: 22,
-                        spreadRadius: 1,
-                      ),
-                    ],
-                  ),
-                  child: AddButton(onTap: () => AddEntrySheet.show(context)),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }

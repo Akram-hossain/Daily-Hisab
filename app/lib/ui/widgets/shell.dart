@@ -9,6 +9,28 @@ import '../../theme/app_theme.dart';
 import '../../theme/palette.dart';
 import 'village.dart';
 
+/// Where the app can go. One list: the bar at the bottom of a phone and
+/// the rail down the side of a window are two drawings of it.
+List<(IconData, IconData, String)> destinations(L l) => [
+  (Icons.cottage_outlined, Icons.cottage_rounded, l.t('today')),
+  (Icons.auto_stories_outlined, Icons.auto_stories_rounded, l.t('ledger')),
+  (Icons.handshake_outlined, Icons.handshake_rounded, l.t('debts')),
+  (Icons.insights_outlined, Icons.insights_rounded, l.t('insight')),
+  (Icons.tune_outlined, Icons.tune_rounded, l.t('settings')),
+];
+
+/// Past this the window is a desktop one: the bar moves to the side and
+/// the content stops stretching. Below it, a phone.
+const double kWideWindow = 900;
+
+bool isWideWindow(BuildContext context) =>
+    MediaQuery.sizeOf(context).width >= kWideWindow;
+
+/// How wide a column of this app's content should ever get. Past this a
+/// line of a ledger is a long run of empty space with a number at the
+/// end of it, and the eye loses which row it is on.
+const double kReadableWidth = 680;
+
 /// Large title + optional trailing control, with the village behind it.
 class ScreenHeader extends StatelessWidget {
   const ScreenHeader({
@@ -21,8 +43,6 @@ class ScreenHeader extends StatelessWidget {
   final String caption;
   final String title;
   final Widget? trailing;
-
-
 
   @override
   Widget build(BuildContext context) {
@@ -39,20 +59,23 @@ class ScreenHeader extends StatelessWidget {
               children: [
                 Text(
                   l.isBn ? caption : caption.toUpperCase(),
-                  style: AppText.tracked(AppText.caption, l.isBn)
-                      .copyWith(color: c.text3),
+                  style: AppText.tracked(
+                    AppText.caption,
+                    l.isBn,
+                  ).copyWith(color: c.text3),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   title,
-                  style: AppText.display(AppText.title, l.isBn)
-                      .copyWith(color: c.text),
+                  style: AppText.display(
+                    AppText.title,
+                    l.isBn,
+                  ).copyWith(color: c.text),
                 ),
               ],
             ),
           ),
           if (trailing != null) trailing!,
-
         ],
       ),
     );
@@ -102,11 +125,7 @@ class VillageScaffold extends StatelessWidget {
 }
 
 class AppTabBar extends StatelessWidget {
-  const AppTabBar({
-    super.key,
-    required this.index,
-    required this.onSelect,
-  });
+  const AppTabBar({super.key, required this.index, required this.onSelect});
 
   final int index;
   final ValueChanged<int> onSelect;
@@ -141,13 +160,7 @@ class AppTabBar extends StatelessWidget {
     final c = context.c;
     final l = context.l;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final items = [
-      (Icons.cottage_outlined, Icons.cottage_rounded, l.t('today')),
-      (Icons.auto_stories_outlined, Icons.auto_stories_rounded, l.t('ledger')),
-      (Icons.handshake_outlined, Icons.handshake_rounded, l.t('debts')),
-      (Icons.insights_outlined, Icons.insights_rounded, l.t('insight')),
-      (Icons.tune_outlined, Icons.tune_rounded, l.t('settings')),
-    ];
+    final items = destinations(l);
 
     final height = heightOf(context);
 
@@ -163,8 +176,10 @@ class AppTabBar extends StatelessWidget {
           center: Offset(width / 2, _notchCentreY),
           radius: _notchRadius,
         );
-        final outline = const CircularNotchedRectangle()
-            .getOuterPath(Offset.zero & Size(width, height), notch);
+        final outline = const CircularNotchedRectangle().getOuterPath(
+          Offset.zero & Size(width, height),
+          notch,
+        );
 
         return SizedBox(
           height: height,
@@ -212,8 +227,9 @@ class AppTabBar extends StatelessWidget {
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                             colors: [
-                              Colors.white
-                                  .withValues(alpha: dark ? 0.14 : 0.45),
+                              Colors.white.withValues(
+                                alpha: dark ? 0.14 : 0.45,
+                              ),
                               Colors.white.withValues(alpha: 0),
                             ],
                             stops: const [0, 0.09],
@@ -467,4 +483,163 @@ class TabSwitch extends InheritedWidget {
 
   @override
   bool updateShouldNotify(TabSwitch oldWidget) => false;
+}
+
+/// The side navigation, for a window wide enough to have a side.
+///
+/// Same five places as the bar, written out, plus the add button — which
+/// on a phone floats over the bar because the thumb is near it, and on a
+/// desktop belongs at the top of the list where the pointer starts.
+class AppNavRail extends StatelessWidget {
+  const AppNavRail({
+    super.key,
+    required this.index,
+    required this.onSelect,
+    required this.onAdd,
+  });
+
+  final int index;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onAdd;
+
+  static const double width = 244;
+  static const double _rowHeight = 46;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final l = context.l;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final items = destinations(l);
+
+    return ClipRect(
+      child: BackdropFilter(
+        // Same glass as everything else. Without the blur the village
+        // behind it draws straight through, and the horizon line cutting
+        // across the middle of the rail reads as a seam.
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          width: width,
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
+          decoration: BoxDecoration(
+            border: Border(right: BorderSide(color: c.hair)),
+            gradient: glossGradient(
+              c.panel.withValues(alpha: dark ? 0.62 : 0.74),
+              dark: dark,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                child: Text(
+                  l.t('app'),
+                  style: AppText.title.copyWith(fontSize: 19),
+                ),
+              ),
+              const SizedBox(height: 18),
+              PrimaryButton(
+                label: l.t('newEntry'),
+                icon: Icons.add_rounded,
+                height: 46,
+                onTap: onAdd,
+              ),
+              const SizedBox(height: 18),
+              Expanded(
+                child: Stack(
+                  children: [
+                    AnimatedPositioned(
+                      duration: const Duration(milliseconds: 280),
+                      curve: Curves.easeOutCubic,
+                      top: _rowHeight * index,
+                      left: 0,
+                      right: 0,
+                      height: _rowHeight,
+                      child: DecoratedBox(
+                        decoration: ShapeDecoration(
+                          color: c.fill,
+                          shape: RoundedSuperellipseBorder(
+                            borderRadius: BorderRadius.circular(
+                              AppRadius.control,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var i = 0; i < items.length; i++)
+                          SizedBox(
+                            height: _rowHeight,
+                            child: InkWell(
+                              onTap: () => onSelect(i),
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.control,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 13,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      i == index ? items[i].$2 : items[i].$1,
+                                      size: 19,
+                                      color: i == index ? c.onFill : c.text3,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: AnimatedDefaultTextStyle(
+                                        duration: const Duration(
+                                          milliseconds: 280,
+                                        ),
+                                        style: TextStyle(
+                                          fontFamily: 'HindSiliguri',
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: i == index
+                                              ? c.onFill
+                                              : c.text2,
+                                        ),
+                                        child: Text(
+                                          items[i].$3,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Row(
+                children: [
+                  Icon(Icons.lock_outline, size: 11, color: c.text5),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      l.t('fullyOffline'),
+                      maxLines: 2,
+                      style: AppText.captionSmall.copyWith(
+                        color: c.text5,
+                        fontSize: 9,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
