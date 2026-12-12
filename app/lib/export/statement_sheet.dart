@@ -33,7 +33,13 @@ Future<Uint8List> paintStatement({
   const h = 841.89;
 
   final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder, const Rect.fromLTWH(0, 0, w, h));
+  // The cull rect is in device pixels, which is what the image is
+  // measured in — not the points everything below is drawn in. Given
+  // the page's size in points, Skia quietly dropped most of the page.
+  final canvas = Canvas(
+    recorder,
+    Rect.fromLTWH(0, 0, w * scale, h * scale),
+  );
   canvas.scale(scale);
   canvas.drawRect(const Rect.fromLTWH(0, 0, w, h), Paint()..color = _paper);
 
