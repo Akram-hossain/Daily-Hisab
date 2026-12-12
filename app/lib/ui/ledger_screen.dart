@@ -9,6 +9,7 @@ import 'home_screen.dart' show EntryRow;
 import 'widgets/money.dart';
 import 'widgets/panel.dart';
 import 'widgets/pressable.dart';
+import 'widgets/segmented.dart';
 import 'widgets/shell.dart';
 
 class LedgerScreen extends StatefulWidget {
@@ -186,9 +187,26 @@ class _LedgerScreenState extends State<LedgerScreen> {
                             onClear: () => setState(() => _day = null),
                           ),
                           const SizedBox(width: 8),
-                          _KindSegment(
-                            kind: _kind,
-                            onChange: (k) => setState(() => _kind = k),
+                          Segmented(
+                            expand: false,
+                            height: 42,
+                            fontSize: 12,
+                            hPad: 11,
+                            labels: [
+                              l.t('all'),
+                              l.t('expense'),
+                              l.t('income'),
+                            ],
+                            index: _kind == null
+                                ? 0
+                                : _kind == TxnKind.expense
+                                    ? 1
+                                    : 2,
+                            onSelect: (i) => setState(() => _kind = switch (i) {
+                                  1 => TxnKind.expense,
+                                  2 => TxnKind.income,
+                                  _ => null,
+                                }),
                           ),
                         ],
                       ),
@@ -404,60 +422,3 @@ class _DayButton extends StatelessWidget {
 /// All / out / in, as one segmented pill rather than three loose chips —
 /// a quarter of the width for the same three choices, which is what buys
 /// the room to sit beside the search field.
-class _KindSegment extends StatelessWidget {
-  const _KindSegment({required this.kind, required this.onChange});
-
-  final TxnKind? kind;
-  final ValueChanged<TxnKind?> onChange;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    final l = context.l;
-
-    Widget seg(String label, TxnKind? value) {
-      final on = kind == value;
-      return Pressable(
-        onTap: () => onChange(value),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOut,
-          padding: const EdgeInsets.symmetric(horizontal: 11),
-          height: 34,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: on ? c.fill : Colors.transparent,
-            borderRadius: BorderRadius.circular(99),
-          ),
-          child: Text(
-            label,
-            style: AppText.tracked(
-              AppText.captionSmall.copyWith(
-                color: on ? c.onFill : c.text3,
-                fontSize: 12,
-              ),
-              l.isBn,
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      height: 42,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      decoration: BoxDecoration(
-        color: c.sunken2,
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          seg(l.t('all'), null),
-          seg(l.t('expense'), TxnKind.expense),
-          seg(l.t('income'), TxnKind.income),
-        ],
-      ),
-    );
-  }
-}

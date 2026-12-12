@@ -11,6 +11,7 @@ import 'widgets/category_icon.dart';
 import 'widgets/money.dart';
 import 'widgets/village_art.dart';
 import 'widgets/panel.dart';
+import 'widgets/pressable.dart';
 import 'widgets/shell.dart';
 
 class _HomeData {
@@ -117,10 +118,7 @@ class _Home extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 20),
       children: [
-        ScreenHeader(
-          caption: l.longDate(d.today),
-          title: l.t('today'),
-        ),
+        ScreenHeader(caption: l.longDate(d.today), title: l.t('today')),
         Panel(
           glass: true,
           margin: const EdgeInsets.fromLTRB(18, 28, 18, 0),
@@ -146,8 +144,10 @@ class _Home extends StatelessWidget {
                     Text(
                       '${formatMoney(l, d.month.expense, symbol: false)}'
                       '  /  ${formatMoney(l, d.target!, symbol: false)}',
-                      style: AppText.money
-                          .copyWith(fontSize: 12, color: c.text2),
+                      style: AppText.money.copyWith(
+                        fontSize: 12,
+                        color: c.text2,
+                      ),
                     ),
                   ],
                 ),
@@ -172,7 +172,9 @@ class _Home extends StatelessWidget {
                   ),
                 ),
               ],
-              const Hair(margin: EdgeInsets.fromLTRB(0, 18, 0, 16)),
+              const Hair(margin: EdgeInsets.fromLTRB(0, 18, 0, 14)),
+              Caption(l.t('thisMonth'), small: true),
+              const SizedBox(height: 12),
               Row(
                 children: [
                   _Figure(
@@ -188,36 +190,39 @@ class _Home extends StatelessWidget {
                   const _VRule(),
                   _Figure(
                     label: l.t('kept'),
-                    value: formatMoney(l, d.month.kept),
-                    color: c.accent,
+                    value: formatMoney(l, d.month.kept, sign: true),
+                    // Gold said "good" over a number that was negative.
+                    color: d.month.kept.minor < 0 ? c.coral : c.jade,
                   ),
                 ],
               ),
             ],
           ),
         ),
-        Panel(
-          margin: const EdgeInsets.fromLTRB(18, 14, 18, 0),
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          radius: 22,
-          child: Row(
-            children: [
-              _Stat(label: l.t('week'), value: formatMoney(l, d.weekTotal)),
-              const _VRule(height: 30),
-              _Stat(
-                label: l.t('perDay'),
-                value: formatMoney(l, _perDay(d)),
-              ),
-              const _VRule(height: 30),
-              _Stat(
-                label: l.t('remaining'),
-                value: d.target == null
-                    ? '—'
-                    : formatMoney(
-                        l, Money(d.target!.minor - d.month.expense.minor)),
-                color: c.jade,
-              ),
-            ],
+        Pressable(
+          onTap: () => TabSwitch.of(context)?.call(3),
+          child: Panel(
+            margin: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            radius: 22,
+            child: Row(
+              children: [
+                _Stat(label: l.t('week'), value: formatMoney(l, d.weekTotal)),
+                const _VRule(height: 30),
+                _Stat(label: l.t('perDay'), value: formatMoney(l, _perDay(d))),
+                const _VRule(height: 30),
+                _Stat(
+                  label: l.t('remaining'),
+                  value: d.target == null
+                      ? '—'
+                      : formatMoney(
+                          l,
+                          Money(d.target!.minor - d.month.expense.minor),
+                        ),
+                  color: c.jade,
+                ),
+              ],
+            ),
           ),
         ),
         Padding(
@@ -228,12 +233,25 @@ class _Home extends StatelessWidget {
               const Spacer(),
               // Nothing to view all of on an empty day.
               if (d.recent.isNotEmpty)
-                Text(
-                  l.t('viewAll'),
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: c.accent,
+                Pressable(
+                  onTap: () => TabSwitch.of(context)?.call(1),
+                  child: Row(
+                    children: [
+                      Text(
+                        l.t('viewAll'),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: c.accent,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 15,
+                        color: c.accent,
+                      ),
+                    ],
                   ),
                 ),
             ],
@@ -360,8 +378,10 @@ class _Stat extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Text(
               value,
-              style: AppText.money
-                  .copyWith(fontSize: 17, color: color ?? c.text),
+              style: AppText.money.copyWith(
+                fontSize: 17,
+                color: color ?? c.text,
+              ),
             ),
           ),
         ],
@@ -494,10 +514,7 @@ class _Empty extends StatelessWidget {
     final l = context.l;
     return Column(
       children: [
-        ScreenHeader(
-          caption: l.longDate(data.today),
-          title: l.t('today'),
-        ),
+        ScreenHeader(caption: l.longDate(data.today), title: l.t('today')),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 34),

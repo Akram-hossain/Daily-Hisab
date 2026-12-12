@@ -18,6 +18,7 @@ import 'lock_screen.dart';
 import 'widgets/colour_sheet.dart';
 import 'widgets/money.dart';
 import 'widgets/panel.dart';
+import 'widgets/segmented.dart';
 import 'widgets/sheet.dart';
 import 'widgets/pressable.dart';
 import 'widgets/shell.dart';
@@ -79,15 +80,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     '${l.digits('1.0')}',
                 title: l.t('settings'),
               ),
-              _Tabs(
-                index: _tab,
-                onSelect: (i) => setState(() => _tab = i),
-                labels: [
-                  l.t('general'),
-                  l.t('categories'),
-                  l.t('limits'),
-                  l.t('exportTab'),
-                ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 20, 18, 0),
+                child: Segmented(
+                  index: _tab,
+                  onSelect: (i) => setState(() => _tab = i),
+                  labels: [
+                    l.t('general'),
+                    l.t('categories'),
+                    l.t('limits'),
+                    l.t('exportTab'),
+                  ],
+                ),
               ),
               // IndexedStack rather than a switch: each pane keeps its
               // scroll position and its open state when you come back to
@@ -133,15 +137,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
               ),
-              _ToggleRow(
+              _InlineChoice(
                 title: l.t('language'),
-                left: 'English',
-                right: 'বাংলা',
-                rightSelected: l.isBn,
-                onSelect: (right) =>
-                    settings.setLang(right ? AppLang.bn : AppLang.en),
+                labels: const ['English', 'বাংলা'],
+                index: l.isBn ? 1 : 0,
+                onSelect: (i) =>
+                    settings.setLang(i == 1 ? AppLang.bn : AppLang.en),
               ),
-              _ThemeRow(settings: settings),
+              _InlineChoice(
+                title: l.t('appearance'),
+                labels: [
+                  l.t('systemMode'),
+                  l.t('lightMode'),
+                  l.t('darkMode'),
+                ],
+                index: switch (settings.themeMode) {
+                  ThemeMode.light => 1,
+                  ThemeMode.dark => 2,
+                  ThemeMode.system => 0,
+                },
+                onSelect: (i) => settings.setThemeMode(switch (i) {
+                  1 => ThemeMode.light,
+                  2 => ThemeMode.dark,
+                  _ => ThemeMode.system,
+                }),
+              ),
               _AccentRow(settings: settings),
               _TextSizeRow(settings: settings),
               _PasscodeRow(onChanged: () => setState(() {})),
@@ -658,47 +678,25 @@ class _ValueRow extends StatelessWidget {
   }
 }
 
-class _ToggleRow extends StatelessWidget {
-  const _ToggleRow({
+
+/// A title on the left, a segmented control on the right. The rows that
+/// offer two or three short choices all look like this.
+class _InlineChoice extends StatelessWidget {
+  const _InlineChoice({
     required this.title,
-    required this.left,
-    required this.right,
-    required this.rightSelected,
+    required this.labels,
+    required this.index,
     required this.onSelect,
   });
 
   final String title;
-  final String left;
-  final String right;
-  final bool rightSelected;
-  final ValueChanged<bool> onSelect;
+  final List<String> labels;
+  final int index;
+  final ValueChanged<int> onSelect;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-
-    Widget half(String label, bool isRight) {
-      final selected = isRight == rightSelected;
-      return Pressable(
-        onTap: () => onSelect(isRight),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          decoration: BoxDecoration(
-            color: selected ? c.fill : Colors.transparent,
-            borderRadius: BorderRadius.circular(99),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              color: selected ? c.onFill : c.text3,
-            ),
-          ),
-        ),
-      );
-    }
-
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 11),
       decoration: BoxDecoration(
@@ -707,86 +705,15 @@ class _ToggleRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(child: Text(title, style: const TextStyle(fontSize: 14))),
-          Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              color: c.sunken2,
-              borderRadius: BorderRadius.circular(99),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [half(left, false), half(right, true)],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ThemeRow extends StatelessWidget {
-  const _ThemeRow({required this.settings});
-
-  final AppSettings settings;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    final l = context.l;
-    final labels = {
-      ThemeMode.light: l.t('lightMode'),
-      ThemeMode.dark: l.t('darkMode'),
-      ThemeMode.system: l.t('systemMode'),
-    };
-
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 11),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: c.hair)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(l.t('appearance'),
-                style: const TextStyle(fontSize: 14)),
-          ),
-          Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              color: c.sunken2,
-              borderRadius: BorderRadius.circular(99),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final mode in ThemeMode.values)
-                  Pressable(
-                    onTap: () => settings.setThemeMode(mode),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: settings.themeMode == mode
-                            ? c.fill
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text(
-                        labels[mode]!,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: settings.themeMode == mode
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                          color: settings.themeMode == mode
-                              ? c.onFill
-                              : c.text3,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+          Segmented(
+            expand: false,
+            height: 32,
+            fontSize: 10.5,
+            gutter: 3,
+            hPad: 10,
+            labels: labels,
+            index: index,
+            onSelect: onSelect,
           ),
         ],
       ),
@@ -839,80 +766,6 @@ class _MadeBy extends StatelessWidget {
 /// The pane picker at the top of Settings. A pill that slides rather than
 /// four buttons that light up: the movement is what tells you the panes
 /// are one row and not four separate places.
-class _Tabs extends StatelessWidget {
-  const _Tabs({
-    required this.index,
-    required this.onSelect,
-    required this.labels,
-  });
-
-  final int index;
-  final ValueChanged<int> onSelect;
-  final List<String> labels;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 0),
-      child: Container(
-        height: 40,
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: c.sunken2,
-          borderRadius: BorderRadius.circular(99),
-        ),
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final w = box.maxWidth / labels.length;
-            return Stack(
-              children: [
-                AnimatedPositioned(
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeOutCubic,
-                  left: w * index,
-                  top: 0,
-                  bottom: 0,
-                  width: w,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: c.fill,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-                ),
-                Row(
-                  children: [
-                    for (var i = 0; i < labels.length; i++)
-                      Expanded(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => onSelect(i),
-                          child: Center(
-                            child: Text(
-                              labels[i],
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: 'HindSiliguri',
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: i == index ? c.onFill : c.text3,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
 
 /// The accent picker: five swatches, the chosen one ringed.
 class _AccentRow extends StatelessWidget {
@@ -1242,6 +1095,7 @@ class _TextSizeRow extends StatelessWidget {
     final c = context.c;
     final l = context.l;
     final scale = settings.textScale;
+    final changed = scale != 1;
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -1264,12 +1118,26 @@ class _TextSizeRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              Text(
-                l.digits('${(scale * 100).round()}%'),
-                style: AppText.money.copyWith(color: c.accent, fontSize: 14),
+              // The reading, as a chip. It used to be loose type beside
+              // the title and read as part of the sentence.
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: ShapeDecoration(
+                  color: c.tintAmber,
+                  shape: const StadiumBorder(),
+                ),
+                child: Text(
+                  l.digits('${(scale * 100).round()}%'),
+                  style: AppText.money.copyWith(color: c.accent, fontSize: 12),
+                ),
               ),
             ],
           ),
+          const SizedBox(height: 4),
+          // One line: small A, the slider, big A, and the way back. The
+          // sample sentence that used to sit under all this is gone —
+          // every word on the screen is already the preview.
           Row(
             children: [
               Text('A', style: TextStyle(fontSize: 12, color: c.text4)),
@@ -1297,39 +1165,32 @@ class _TextSizeRow extends StatelessWidget {
                 ),
               ),
               Text('A', style: TextStyle(fontSize: 21, color: c.text3)),
-            ],
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l.t('textSizeSample'),
-                  style: AppText.rowTitle.copyWith(color: c.text3),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              // An icon, not a word: it sits beside a sample line whose
-              // size is the thing being demonstrated, and a label there
-              // grows with it and crowds the row.
-              if (scale != 1)
-                Pressable(
-                  onTap: () => settings.setTextScale(1),
-                  child: Tooltip(
-                    message: l.t('reset'),
-                    child: Container(
-                      margin: const EdgeInsets.only(left: 10),
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: c.fill.withValues(alpha: 0.14),
+              // Always here, lit only when there is something to undo,
+              // so the slider does not change width as you drag it.
+              AnimatedOpacity(
+                opacity: changed ? 1 : 0,
+                duration: const Duration(milliseconds: 200),
+                child: IgnorePointer(
+                  ignoring: !changed,
+                  child: Pressable(
+                    onTap: () => settings.setTextScale(1),
+                    child: Tooltip(
+                      message: l.t('reset'),
+                      child: Container(
+                        margin: const EdgeInsets.only(left: 10),
+                        width: 30,
+                        height: 30,
+                        decoration: ShapeDecoration(
+                          color: c.fill.withValues(alpha: 0.14),
+                          shape: const CircleBorder(),
+                        ),
+                        child: Icon(Icons.restart_alt_rounded,
+                            size: 17, color: c.accent),
                       ),
-                      child: Icon(Icons.restart_alt_rounded,
-                          size: 17, color: c.accent),
                     ),
                   ),
                 ),
+              ),
             ],
           ),
         ],

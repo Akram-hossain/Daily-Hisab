@@ -10,9 +10,81 @@ import 'widgets/charts.dart';
 import 'widgets/money.dart';
 import 'widgets/panel.dart';
 import 'widgets/pressable.dart';
+import 'widgets/segmented.dart';
+import 'widgets/sheet.dart';
 import 'widgets/shell.dart';
 
-enum Period { week, month, year }
+/// Every window the report can be asked for.
+///
+/// The first three are on the segmented control because they are what
+/// gets asked for daily; the rest live behind the filter button. They
+/// are one list rather than two so there is one place that knows what a
+/// window means, and so the button can light a segment when the window
+/// it picked happens to be one of them.
+enum Span {
+  thisWeek('weekWord'),
+  thisMonth('monthWord'),
+  thisYear('yearWord'),
+  today('spanToday'),
+  yesterday('spanYesterday'),
+  last3Days('spanLast3Days'),
+  last7Days('spanLast7Days'),
+  last15Days('spanLast15Days'),
+  lastWeek('spanLastWeek'),
+  lastMonth('spanLastMonth'),
+  last3Months('spanLast3Months'),
+  last6Months('spanLast6Months'),
+  lastYear('spanLastYear'),
+  allTime('spanAllTime');
+
+  const Span(this.key);
+
+  /// The strings key for this span's name.
+  final String key;
+
+  /// The three that sit on the segmented control, in its order.
+  static const quick = [thisWeek, thisMonth, thisYear];
+
+  /// First and last day of the window, both inclusive.
+  (DateTime, DateTime) window(DateTime today, int monthStartDay) {
+    DateTime back(int days) => today.subtract(Duration(days: days));
+    final weekStart = back(today.weekday - 1);
+
+    return switch (this) {
+      Span.today => (today, today),
+      Span.yesterday => (back(1), back(1)),
+      Span.last3Days => (back(2), today),
+      Span.last7Days => (back(6), today),
+      Span.last15Days => (back(14), today),
+      Span.thisWeek => (weekStart, weekStart.add(const Duration(days: 6))),
+      Span.lastWeek => (
+          weekStart.subtract(const Duration(days: 7)),
+          weekStart.subtract(const Duration(days: 1)),
+        ),
+      Span.thisMonth => () {
+          final start = startOfMonth(today, monthStartDay);
+          return (start, endOfMonthWindow(start));
+        }(),
+      Span.lastMonth => () {
+          final start = startOfMonth(today, monthStartDay);
+          final previous = DateTime(start.year, start.month - 1, start.day);
+          return (previous, start.subtract(const Duration(days: 1)));
+        }(),
+      Span.last3Months => (
+          DateTime(today.year, today.month - 3, today.day),
+          today,
+        ),
+      Span.last6Months => (
+          DateTime(today.year, today.month - 6, today.day),
+          today,
+        ),
+      Span.thisYear => (DateTime(today.year), DateTime(today.year, 12, 31)),
+      Span.lastYear => (DateTime(today.year - 1, today.month, today.day), today),
+      // Far enough back to hold anything anybody typed in.
+      Span.allTime => (DateTime(2000), today),
+    };
+  }
+}
 
 class InsightScreen extends StatefulWidget {
   const InsightScreen({super.key});
@@ -22,22 +94,64 @@ class InsightScreen extends StatefulWidget {
 }
 
 class _InsightScreenState extends State<InsightScreen> {
-  Period _period = Period.month;
+  Span _span = Span.thisMonth;
 
   (DateTime, DateTime) _window() {
-    final repo = Repo.instance;
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    switch (_period) {
-      case Period.week:
-        final start = today.subtract(Duration(days: today.weekday - 1));
-        return (start, start.add(const Duration(days: 6)));
-      case Period.month:
-        final start = startOfMonth(today, repo.monthStartDay);
-        return (start, endOfMonthWindow(start));
-      case Period.year:
-        return (DateTime(today.year), DateTime(today.year, 12, 31));
-    }
+    return _span.window(
+      DateTime(now.year, now.month, now.day),
+      Repo.instance.monthStartDay,
+    );
+  }
+
+  /// The whole list, as a sheet. Thirteen windows is too many for a row
+  /// of pills and the wrong thing to hunt through on a date picker.
+  Future<void> _pickSpan() async {
+    final l = context.l;
+    final picked = await showAppSheet<Span>(
+      context,
+      builder: (context) => AppSheet(
+        title: l.t('pickSpan'),
+        child: SizedBox(
+          height: 420,
+          child: ListView.builder(
+            padding: const EdgeInsets.only(bottom: 20),
+            itemCount: Span.values.length,
+            itemBuilder: (context, i) {
+              final span = Span.values[i];
+              final on = span == _span;
+              final c = context.c;
+              return Pressable(
+                onTap: () => Navigator.pop(context, span),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+                  color: on ? c.fill.withValues(alpha: 0.1) : null,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l.t(span.key),
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: on ? c.accent : c.text,
+                            fontWeight:
+                                on ? FontWeight.w600 : FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      if (on)
+                        Icon(Icons.check_rounded, size: 17, color: c.accent),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    if (picked != null) setState(() => _span = picked);
   }
 
   Future<(List<CategorySlice>, List<int>, MonthTotals)> _load() async {
@@ -81,14 +195,51 @@ class _InsightScreenState extends State<InsightScreen> {
             padding: const EdgeInsets.only(bottom: 20),
             children: [
               ScreenHeader(
-                caption: l.digits('${l.month(now.month)} ${now.year}'),
+                caption: Span.quick.contains(_span)
+                    ? l.digits('${l.month(now.month)} ${now.year}')
+                    : '${l.t(_span.key)} · '
+                        '${l.shortDate(from)} – ${l.shortDate(to)}',
                 title: l.t('insight'),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 28, 18, 0),
-                child: _Segmented(
-                  value: _period,
-                  onChange: (p) => setState(() => _period = p),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Segmented(
+                        labels: [
+                          for (final span in Span.quick) l.t(span.key),
+                        ],
+                        // -1 when the window came from the filter, which
+                        // leaves every segment unlit rather than lying
+                        // about which one is showing.
+                        index: Span.quick.indexOf(_span),
+                        onSelect: (i) =>
+                            setState(() => _span = Span.quick[i]),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Pressable(
+                      onTap: _pickSpan,
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: ShapeDecoration(
+                          color: Span.quick.contains(_span)
+                              ? c.sunken2
+                              : c.fill,
+                          shape: const CircleBorder(),
+                        ),
+                        child: Icon(
+                          Icons.tune_rounded,
+                          size: 18,
+                          color: Span.quick.contains(_span)
+                              ? c.text3
+                              : c.onFill,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Panel(
@@ -277,59 +428,6 @@ class _InsightScreenState extends State<InsightScreen> {
   }
 }
 
-class _Segmented extends StatelessWidget {
-  const _Segmented({required this.value, required this.onChange});
-
-  final Period value;
-  final ValueChanged<Period> onChange;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    final l = context.l;
-    final labels = {
-      Period.week: l.t('weekWord'),
-      Period.month: l.t('monthWord'),
-      Period.year: l.t('yearWord'),
-    };
-
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: c.sunken2,
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: Row(
-        children: [
-          for (final p in Period.values)
-            Expanded(
-              child: Pressable(
-                onTap: () => onChange(p),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  height: 34,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: p == value ? c.fill : Colors.transparent,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(
-                    labels[p]!,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight:
-                          p == value ? FontWeight.w600 : FontWeight.w500,
-                      color: p == value ? c.onFill : c.text3,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
 
 class _Legend extends StatelessWidget {
   const _Legend({

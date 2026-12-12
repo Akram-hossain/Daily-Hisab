@@ -27,10 +27,16 @@ class DailyHisabApp extends StatelessWidget {
         return MaterialApp(
           title: 'Daily Hisab',
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.build(Brightness.light, settings.accent,
-              custom: settings.customAccent),
-          darkTheme: AppTheme.build(Brightness.dark, settings.accent,
-              custom: settings.customAccent),
+          theme: AppTheme.build(
+            Brightness.light,
+            settings.accent,
+            custom: settings.customAccent,
+          ),
+          darkTheme: AppTheme.build(
+            Brightness.dark,
+            settings.accent,
+            custom: settings.customAccent,
+          ),
           themeMode: settings.themeMode,
           locale: Locale(settings.lang == AppLang.bn ? 'bn' : 'en'),
           supportedLocales: const [Locale('en'), Locale('bn')],
@@ -78,17 +84,17 @@ class _GateState extends State<_Gate> {
 
   @override
   Widget build(BuildContext context) => FutureBuilder<bool>(
-        future: _ask,
-        builder: (context, snap) {
-          if (!snap.hasData) return const SizedBox.shrink();
-          if (!snap.data!) return const RootShell();
-          return LockScreen(
-            mode: LockMode.unlock,
-            canCancel: false,
-            onDone: () => setState(() => _ask = Future.value(false)),
-          );
-        },
+    future: _ask,
+    builder: (context, snap) {
+      if (!snap.hasData) return const SizedBox.shrink();
+      if (!snap.data!) return const RootShell();
+      return LockScreen(
+        mode: LockMode.unlock,
+        canCancel: false,
+        onDone: () => setState(() => _ask = Future.value(false)),
       );
+    },
+  );
 }
 
 class RootShell extends StatefulWidget {
@@ -112,15 +118,18 @@ class _RootShellState extends State<RootShell> {
               child: Column(
                 children: [
                   Expanded(
-                    child: IndexedStack(
-                      index: _index,
-                      children: const [
-                        HomeScreen(),
-                        LedgerScreen(),
-                        DebtScreen(),
-                        InsightScreen(),
-                        SettingsScreen(),
-                      ],
+                    child: TabSwitch(
+                      go: (i) => setState(() => _index = i),
+                      child: IndexedStack(
+                        index: _index,
+                        children: const [
+                          HomeScreen(),
+                          LedgerScreen(),
+                          DebtScreen(),
+                          InsightScreen(),
+                          SettingsScreen(),
+                        ],
+                      ),
                     ),
                   ),
                   AppTabBar(
@@ -155,9 +164,7 @@ class _RootShellState extends State<RootShell> {
                       ),
                     ],
                   ),
-                  child: AddButton(
-                    onTap: () => AddEntrySheet.show(context),
-                  ),
+                  child: AddButton(onTap: () => AddEntrySheet.show(context)),
                 ),
               ),
             ),

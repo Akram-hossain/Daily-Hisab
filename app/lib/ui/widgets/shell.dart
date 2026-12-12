@@ -451,3 +451,20 @@ class _AddButtonState extends State<AddButton> {
     );
   }
 }
+
+/// Lets a screen send the shell to another tab.
+///
+/// Home has several figures that are really questions — what did the
+/// week come to, how much is left — and the answer is a whole tab away.
+/// Without this they are print; with it they are the way there.
+class TabSwitch extends InheritedWidget {
+  const TabSwitch({super.key, required this.go, required super.child});
+
+  final ValueChanged<int> go;
+
+  static ValueChanged<int>? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<TabSwitch>()?.go;
+
+  @override
+  bool updateShouldNotify(TabSwitch oldWidget) => false;
+}
